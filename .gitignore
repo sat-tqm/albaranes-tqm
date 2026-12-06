@@ -1,0 +1,14 @@
+# Lista blanca: solo se publica la app. Todo lo demás (APK de referencia,
+# análisis, pruebas, encargos de Codex, configuración local) queda fuera.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/manifest.webmanifest
+!/sw.js
+!/servir.ps1
+!/LEEME.md
+!/plantilla-tarifas.csv
+!/css/
+!/js/
+!/assets/
