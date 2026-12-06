@@ -1,6 +1,25 @@
 # Albaranes TQM · Fase 1
 
-PWA independiente, versión 1.0.0. HTML, CSS y JavaScript ES2020 sin frameworks ni dependencias. IndexedDB guarda los datos en el navegador; firma y PDF se generan en el dispositivo. No hay servidor de datos ni sincronización entre técnicos.
+PWA independiente, versión 1.1.0. HTML, CSS y JavaScript ES2020 sin frameworks ni dependencias. IndexedDB guarda los datos en el navegador; firma y PDF se generan en el dispositivo. No hay servidor de datos ni sincronización entre técnicos.
+
+## Dirección publicada
+
+**<https://sat-tqm.github.io/albaranes-tqm/>** (GitHub Pages, repositorio `sat-tqm/albaranes-tqm`).
+
+Solo se publica el programa. Los clientes, albaranes, fotos y firmas se guardan en cada dispositivo y nunca se suben a GitHub.
+
+### Instalar en el móvil
+
+- **Android (Chrome):** abre la dirección, pulsa el menú ⋮ → **Añadir a pantalla de inicio** → **Instalar**.
+- **iPhone (Safari):** abre la dirección, pulsa **Compartir** → **Añadir a pantalla de inicio**.
+
+La primera vez hay que abrirla con conexión. Después funciona sin cobertura.
+
+### Publicar una nueva versión
+
+1. Haz los cambios y sube `VERSION_CACHE` en `sw.js` (y `VERSION` en `js/utilidades.js`).
+2. Ejecuta `git add -A`, `git commit -m "..."` y `git push`. GitHub Pages actualiza la web en uno o dos minutos.
+3. Los móviles reciben la versión nueva al cerrar y volver a abrir la app.
 
 ## Probar en Windows
 
