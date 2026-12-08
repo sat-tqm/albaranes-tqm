@@ -73,7 +73,8 @@ export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('
   await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:datos.Bonos,spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes)}]});
   window.dispatchEvent(new Event('gestion-actualizada'));aviso('Datos de Gestión TQM actualizados.');
 }
-export async function mantenimiento(){if(estado.modo!=='gestion')return;if(!cuenta())return;try{const m=await obtener('spMeta',1);if(navigator.onLine&&(!m||Date.now()-Date.parse(m.ultimaSincronizacion)>1800000))await sincronizar();await procesarCola();}catch(e){aviso(e.message,true);}}
+// forzar: lo pide el técnico con el botón Sincronizar; trae siempre los datos de Gestión (serie, clientes…) y muestra el error en vez de solo avisar.
+export async function mantenimiento({forzar=false}={}){if(estado.modo!=='gestion')return;if(!cuenta()){if(forzar)throw new Error('Entra con tu cuenta de Microsoft para sincronizar con Gestión TQM.');return;}if(forzar&&!navigator.onLine)throw new Error('Sin conexión. Tus albaranes se subirán cuando vuelva la cobertura.');try{const m=await obtener('spMeta',1);if(navigator.onLine&&(forzar||!m||Date.now()-Date.parse(m.ultimaSincronizacion)>1800000))await sincronizar();await procesarCola();}catch(e){if(forzar)throw e;aviso(e.message,true);}}
 
 export async function encolar(id){const c=await config(),a=await obtener('albaranes',id);if(!c.subirAGestion||!a?.spClienteId||a.estado!=='firmado')return;await guardar('colaSubida',{id:a.id,version:a.modificado,entorno:c.demo?'demo':c.siteId,intentos:0});await guardar('albaranes',{...a,estadoSubida:'Pendiente de subir',errorSubida:''});}
 export function camposSubida(a,c,columnas){
