@@ -4,10 +4,19 @@ import { listar, guardar } from '../db.js';
 import { controlCliente, tarjetaHoras } from '../horas.js';
 import { campo, escapar, hoy, manejar, aviso } from '../utilidades.js';
 
+
+// Servicios contratados (vienen de Gestión TQM): texto corto para la lista y detalle para la ficha.
+const PERIODOS={Mensual:'mes',Trimestral:'trimestre',Anual:'año'};
+export function textoServicio(s){const nombre=String(s.Title||'Servicio').trim(),modalidad=String(s.Modalidad||'').trim();return modalidad&&!nombre.toLocaleLowerCase('es').includes(modalidad.toLocaleLowerCase('es'))?`${nombre} ${modalidad}`:nombre;}
+export function textoBono(b){const h=Number(b.HorasContratadas);return h?`Bono ${String(h).replace('.',',')} h`:String(b.Title||'Bono');}
+export function serviciosDeCliente(clienteId,servicios=[],bonos=[]){const id=String(clienteId);return [...servicios.filter(s=>String(s.ClienteLookupId)===id&&(!s.Estado||s.Estado==='Activo')).map(textoServicio),...bonos.filter(b=>String(b.ClienteLookupId)===id&&(!b.Estado||b.Estado==='Activo')).map(textoBono)];}
+function detalleServicio(s){const h=Number(s.HorasIncluidas),partes=[h?`${String(h).replace('.',',')} h incluidas${PERIODOS[s.PeriodoHoras]?' al '+PERIODOS[s.PeriodoHoras]:''}`:'',s.FechaVencimiento?'vence '+new Date(s.FechaVencimiento).toLocaleDateString('es-ES'):''].filter(Boolean);return `<li><b>${escapar(textoServicio(s))}</b>${partes.length?` <small class="muted">· ${escapar(partes.join(' · '))}</small>`:''}</li>`;}
 export async function planCliente(el,c,form,sp=false){
   const permisos=await permisosCuenta();if(estado.modo==='gestion'){
     el.innerHTML='<section class="panel"><h2>Plan contratado y bonos</h2><p class="nota">Viene de Gestión TQM · Solo lectura</p></section>';
-    if(sp)el.querySelector('section').insertAdjacentHTML('beforeend',tarjetaHoras(await controlCliente(c.id),permisos.importes));return;
+    if(sp){const servicios=(await listar('spServicios')).filter(s=>String(s.ClienteLookupId)===String(c.id)&&(!s.Estado||s.Estado==='Activo'));
+      el.querySelector('section').insertAdjacentHTML('beforeend',`<h3>Servicios contratados</h3>${servicios.length?`<ul class="servicios-cliente">${servicios.map(detalleServicio).join('')}</ul>`:'<p class="muted">Sin servicios activos en Gestión TQM.</p>'}`+tarjetaHoras(await controlCliente(c.id),permisos.importes));}
+    return;
   }
   const planes=(await listar('planes')).filter(p=>p.activo||p.id===c.planId);const panel=document.createElement('section');panel.className='panel';panel.innerHTML=`<h2>Plan contratado</h2><label class="campo">Plan contratado<select name="planId"><option value="">Sin plan</option>${planes.map(p=>`<option value="${escapar(p.id)}" ${p.id===c.planId?'selected':''}>${escapar(p.nombre)}</option>`).join('')}</select></label><div class="campos">${campo('horasIncluidas','Horas incluidas propias (opcional)',c.horasIncluidas??'','number','min="0" step="0.25"')}${campo('salidasIncluidas','Salidas incluidas propias (opcional)',c.salidasIncluidas??'','number','min="0" step="1"')}<label class="campo">Periodo propio<select name="periodo"><option value="">El del plan</option>${['Mensual','Trimestral','Anual'].map(p=>`<option ${c.periodo===p?'selected':''}>${p}</option>`).join('')}</select></label></div><p class="nota">Las condiciones propias prevalecen sobre el plan. Guarda el cliente para aplicarlas.</p>`;form.append(panel);
   if(!c.id){el.innerHTML='<p class="nota">Guarda el cliente para añadir sus bonos.</p>';return;}
