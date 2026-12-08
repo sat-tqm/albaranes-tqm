@@ -4,6 +4,10 @@ import { leerArchivo } from './utilidades.js';
 export const TABLAS=['empresa','clientes','actuaciones','albaranes','ajustesM365','spClientes','spBonos','spAlbaranes','spServicios','spMeta','colaSubida','demoGraph','planes','bonosLocales','tecnicos','modoTrabajo','archivosDemo','borrados'];
 const LOCALES=TABLAS.slice(0,4);
 let conexion;
+// Numeración SERIE + AA + MM + NNN, sin guiones (SAT2612001 = serie SAT, año 26, diciembre, nº 1).
+// El contador vuelve a 001 cada mes y es propio de cada serie. Toma el mayor entre los números existentes
+// (en el móvil y, en Gestión, los ya subidos) y el contador guardado.
+export function numeroMensual(serie,fecha,numeros=[],contadores={}){const prefijo=`${serie}${String(fecha).slice(2,4)}${String(fecha).slice(5,7)}`;const maximo=numeros.reduce((m,n)=>{const t=String(n||'');if(!t.startsWith(prefijo))return m;const resto=t.slice(prefijo.length);return /^\d{3,}$/.test(resto)?Math.max(m,Number(resto)):m;},0);const n=Math.max(maximo+1,Number(contadores?.[prefijo])||1);return {prefijo,n,numero:prefijo+String(n).padStart(3,'0')};}
 export const EMPRESA = { id:1,nombre:'TQM Sistemas',cif:'',direccion:'C/ Bartolomé de Urdinso Nº13',cp:'20301',poblacion:'Irún',provincia:'Guipúzcoa',telefono:'+34 604 877 193',email:'info@tqmsistemas.com',web:'www.tqmsistemas.com',logo:'',clausulas:'Responsable: TQM Sistemas. Finalidad: gestión del servicio técnico y facturación. Legitimación: ejecución del contrato. Destinatarios: no se cederán datos a terceros salvo obligación legal. Derechos: acceso, rectificación, supresión y demás derechos en info@tqmsistemas.com.',tecnicoPorDefecto:'',serie:'A',siguienteNumero:1,mostrarImportes:true,mostrarHoras:true,mostrarReferencia:false };
 function peticion(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function fin(tx){return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Error al guardar los datos.'));tx.onabort=()=>reject(tx.error||new Error('La operación se ha cancelado.'));});}
@@ -46,18 +50,17 @@ async function guardarAlbaranInterno(datos){
           if(!tecnico||!/^[A-Z0-9]{1,12}$/.test(tecnico.serie)){fallo=new Error(AVISO_SERIE);tx.abort();return;}
           documento.tecnico=tecnico.nombre;documento.firmaTecnico=e.firmaTecnico||'';
           const locales=tx.objectStore('albaranes').getAll();locales.onsuccess=()=>{const remotos=tx.objectStore('spAlbaranes').getAll();remotos.onsuccess=()=>{
-            const prefijo=tecnico.serie+'-'+documento.fecha.slice(0,4)+'-',numeros=[...locales.result.map(a=>a.numero),...remotos.result.map(a=>a.Title)];
-            const maximo=numeros.filter(n=>String(n||'').startsWith(prefijo)).reduce((m,n)=>Math.max(m,Number(String(n).slice(prefijo.length))||0),0);
-            const n=Math.max(maximo+1,Number(e.contadores?.[prefijo])||1);e.contadores={...(e.contadores||{}),[prefijo]:n+1};if(e.serie===tecnico.serie)e.siguienteNumero=Math.max(e.siguienteNumero,n+1);tx.objectStore('empresa').put(e);documento.numero=prefijo+String(n).padStart(4,'0');documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';escribir();
+            const {prefijo,n,numero}=numeroMensual(tecnico.serie,documento.fecha,[...locales.result.map(a=>a.numero),...remotos.result.map(a=>a.Title)],e.contadores);
+            e.contadores={...(e.contadores||{}),[prefijo]:n+1};if(e.serie===tecnico.serie)e.siguienteNumero=Math.max(e.siguienteNumero,n+1);tx.objectStore('empresa').put(e);documento.numero=numero;documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';escribir();
           };};};return;
       }
       const propia=estado.modo==='carpeta'||estado.cuenta?null:serieDeTecnico(e,documento.tecnico);
       if(propia&&propia!==e.serie){
         // Técnico con serie propia (Ajustes › Numeración, técnicos y firma): contador propio de esa serie, sin mezclarse con los demás.
-        const todos=tx.objectStore('albaranes').getAll();todos.onsuccess=()=>{const maximo=todos.result.filter(a=>String(a.numero||'').startsWith(propia+'-')).reduce((m,a)=>Math.max(m,Number(String(a.numero).split('-').slice(-1)[0])||0),0);
-          e.contadores={...(e.contadores||{})};const n=Math.max(Number(e.contadores[propia])||1,maximo+1);documento.numero=`${propia}-${documento.fecha.slice(0,4)}-${String(n).padStart(4,'0')}`;e.contadores[propia]=n+1;
+        const todos=tx.objectStore('albaranes').getAll();todos.onsuccess=()=>{const {prefijo,n,numero}=numeroMensual(propia,documento.fecha,todos.result.map(a=>a.numero),e.contadores);
+          e.contadores={...(e.contadores||{}),[prefijo]:n+1};documento.numero=numero;
           documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';tx.objectStore('empresa').put(e);escribir();};return;}
-      const serie=estado.modo==='carpeta'?estado.tecnico.serie:e.serie;documento.numero=`${serie}-${documento.fecha.slice(0,4)}-${String(e.siguienteNumero).padStart(4,'0')}`;documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';e.siguienteNumero++;tx.objectStore('empresa').put(e);if(estado.modo==='carpeta'){const perfilId='perfil-'+estado.espacio+'-'+estado.tecnico.id,perfil=tx.objectStore('modoTrabajo').get(perfilId);perfil.onsuccess=()=>tx.objectStore('modoTrabajo').put({...perfil.result,id:perfilId,numeracion:{serie:estado.tecnico.serie,siguienteNumero:e.siguienteNumero}});}escribir();};}
+      const serie=estado.modo==='carpeta'?estado.tecnico.serie:e.serie;const todos=tx.objectStore('albaranes').getAll();todos.onsuccess=()=>{const {prefijo,n,numero}=numeroMensual(serie,documento.fecha,todos.result.map(a=>a.numero),e.contadores);e.contadores={...(e.contadores||{}),[prefijo]:n+1};documento.numero=numero;documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';e.siguienteNumero++;tx.objectStore('empresa').put(e);if(estado.modo==='carpeta'){const perfilId='perfil-'+estado.espacio+'-'+estado.tecnico.id,perfil=tx.objectStore('modoTrabajo').get(perfilId);perfil.onsuccess=()=>tx.objectStore('modoTrabajo').put({...perfil.result,id:perfilId,numeracion:{serie:estado.tecnico.serie,siguienteNumero:e.siguienteNumero}});}escribir();};};}
   };
   try{await terminado;}catch(error){throw fallo||new Error(error?.name==='ConstraintError'?'La numeración ya existe. Revisa la serie y el siguiente número en Ajustes.':error.message);}return id;
 }

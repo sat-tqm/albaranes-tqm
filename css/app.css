@@ -83,3 +83,4 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .fila-flecha{color:#9fb3c4;font-size:1.4rem;line-height:1;flex:0 0 auto}
 .fila-llamar{flex:0 0 auto;width:44px;height:44px;margin-right:10px;border-radius:50%;display:grid;place-items:center;background:#e6f4eb;font-size:1.1rem}
 .servicios-cliente{margin:0 0 14px;padding-left:20px}.servicios-cliente li{margin:4px 0}
+.version-app{font-size:.68rem;color:#5d7081;white-space:nowrap}

@@ -70,6 +70,8 @@ export async function ajustes(el,seccion){
   if(estado.cuenta){
     const lista=form.elements.listaTecnicos;if(lista){lista.value='';lista.closest('.campo').hidden=true;lista.disabled=true;}
     form.elements.tecnicoPorDefecto.readOnly=true;
+    // Numeración mensual SERIE-AÑO-MES-NNN: el contador vuelve a 001 cada mes, así que el «siguiente número» ya no se edita.
+    if(form.elements.siguienteNumero){form.elements.siguienteNumero.closest('.campo').hidden=true;form.elements.serie.closest('.campo').insertAdjacentHTML('beforeend','<small>Número: serie + año (2 cifras) + mes + 001, p. ej. SAT2612001. Vuelve a 001 cada mes.</small>');}
     if(estado.modo==='gestion'){form.elements.serie.value=identidad?.serie||'';form.elements.serie.disabled=true;form.elements.siguienteNumero.disabled=true;form.elements.siguienteNumero.closest('.campo').hidden=true;form.elements.serie.closest('.campo').insertAdjacentHTML('beforeend',`<small>${identidad?'Asignada en Gestión TQM. El siguiente número se calcula al guardar con los datos locales y los sincronizados.':'Tu cuenta no tiene serie asignada. Pide el alta en Gestión TQM.'}</small>`);}
   }
   const tarjeta=document.createElement('section');tarjeta.className='panel tu-cuenta';

@@ -7,7 +7,9 @@ import { estado, esAdmin } from './estado.js';
 import { iniciarM365, mantenimiento, recargarConfig, desconectar } from './m365.js';
 import { vistaHoras } from './vistas/horas.js';
 import { iniciarDB } from './db.js';
-import { aviso } from './utilidades.js';
+import { aviso, VERSION } from './utilidades.js';
+// Versión visible en la cabecera para compararla con la que indica Gestión TQM.
+document.getElementById('version-app').textContent='Versión '+VERSION;
 import { albaranes } from './vistas/albaranes.js';
 import { editor } from './vistas/editor.js';
 import { detalle } from './vistas/detalle.js';
