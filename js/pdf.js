@@ -1,3 +1,4 @@
+import { permisosCuenta } from './cuentas.js';
 import { resumenCobro } from './horas.js';
 import { cargarImagen, moneda, decimal, redondear, totales, fecha, fechaHora, horas } from './utilidades.js';
 const ANCHO=1240, ALTO=1754, MARGEN=76, LIMITE=1620;
@@ -6,7 +7,7 @@ export function ajustarTexto(ctx,texto,anchura){
   const salida=[];for(const parrafo of String(texto??'').replace(/\r/g,'').split('\n')){let linea='';for(const palabra of parrafo.split(/\s+/)){if(!palabra)continue;const candidato=linea?`${linea} ${palabra}`:palabra;if(ctx.measureText(candidato).width<=anchura){linea=candidato;continue;}if(linea){salida.push(linea);linea='';}let fragmento='';for(const letra of palabra){if(fragmento&&ctx.measureText(fragmento+letra).width>anchura){salida.push(fragmento);fragmento='';}fragmento+=letra;}linea=fragmento;}salida.push(linea);}return salida;
 }
 export async function generarPDF(a,empresa){
-  const logo=await cargarImagen(empresa.logo||'assets/img/logo-tqm.png');const paginas=[];let canvas,ctx,y;
+  const permisos=await permisosCuenta();const logo=await cargarImagen(empresa.logo||'assets/img/logo-tqm.png');const paginas=[];let canvas,ctx,y;
   const fuente=(tam=23,peso=400)=>{ctx.font=`${peso} ${tam}px Krub, Arial, sans-serif`;ctx.fillStyle='#244361';ctx.textBaseline='top';};
   const nuevaPagina=()=>{canvas=document.createElement('canvas');canvas.width=ANCHO;canvas.height=ALTO;ctx=canvas.getContext('2d');paginas.push(canvas);ctx.fillStyle='#fff';ctx.fillRect(0,0,ANCHO,ALTO);const escala=Math.min(245/logo.width,125/logo.height);ctx.drawImage(logo,MARGEN,50,logo.width*escala,logo.height*escala);fuente(28,700);ctx.fillStyle='#1E539F';ctx.fillText('ALBARÁN DE TRABAJO',620,62);fuente(22,600);ctx.fillText(a.numero,620,104);fuente(20);ctx.fillText(`Fecha: ${fecha(a.fecha)}`,620,139);ctx.fillStyle='#6CC7F1';ctx.fillRect(MARGEN,192,ANCHO-2*MARGEN,7);y=227;};
   const espacio=alto=>{if(y+alto>LIMITE)nuevaPagina();};
@@ -16,10 +17,10 @@ export async function generarPDF(a,empresa){
   const c=a.clienteSnapshot;titulo('Cliente');texto(c.nombre,{peso:600});texto([c.cif?`CIF / NIF: ${c.cif}`:'',c.direccion,c.poblacion,[c.telefono,c.email].filter(Boolean).join(' · '),c.contacto?`Contacto: ${c.contacto}`:''].filter(Boolean).join('\n'),{tam:20});y+=25;
   titulo('Datos del servicio');texto(`Técnico: ${a.tecnico||'—'}`,{tam:21});if(empresa.mostrarHoras)texto(`Inicio: ${a.horaInicio||'—'}  ·  Fin: ${a.horaFin||'—'}  ·  Duración: ${horas(a.horaInicio,a.horaFin)||'—'}`,{tam:21});y+=22;
   texto(`Tipo de cobro: ${a.tipoCobro||'Facturable'} · Horas a computar: ${decimal(a.horasComputar)}`,{tam:21});if(a.tipoCobro==='Bono'&&a.horasRestantesBono!==undefined)texto(`Horas restantes del bono tras este servicio: ${decimal(a.horasRestantesBono)} h`,{tam:21});y+=12;
-  if(resumenCobro(a))texto(resumenCobro(a),{tam:21});
+  if(resumenCobro(a,permisos.importes))texto(resumenCobro(a,permisos.importes),{tam:21});
   if(a.trabajoRealizado){titulo('Trabajo realizado');texto(a.trabajoRealizado);y+=25;}
   titulo('Actuaciones y materiales');
-  const economico=empresa.mostrarImportes,anchoDescripcion=economico?490:865;
+  const economico=empresa.mostrarImportes&&permisos.importes,anchoDescripcion=economico?490:865;
   const cabeceraTabla=()=>{espacio(85);ctx.fillStyle='#e7f5fc';ctx.fillRect(MARGEN,y,ANCHO-2*MARGEN,44);fuente(18,600);ctx.fillStyle='#1E539F';ctx.fillText('Descripción',MARGEN+12,y+12);ctx.fillText('Cantidad',economico?595:1005,y+12);if(economico){ctx.fillText('Precio',730,y+12);ctx.fillText('IVA',885,y+12);ctx.fillText('Importe',1000,y+12);}y+=53;};cabeceraTabla();
   const derecha=(contenido,x,alto)=>{ctx.textAlign='right';ctx.fillText(contenido,x,alto);ctx.textAlign='left';};
   for(const l of a.lineas){fuente(20);const descripcion=empresa.mostrarReferencia&&l.referencia?`[${l.referencia}] ${l.descripcion}`:l.descripcion;const lineas=ajustarTexto(ctx,descripcion,anchoDescripcion);let indice=0;while(indice<lineas.length){if(y+40>LIMITE){nuevaPagina();cabeceraTabla();}const capacidad=Math.max(1,Math.floor((LIMITE-y-15)/29));const parte=lineas.slice(indice,indice+capacidad);const inicio=y;fuente(20);for(const t of parte){ctx.fillText(t,MARGEN+12,y);y+=29;}if(indice===0){derecha(decimal(l.cantidad),economico?680:1130,inicio);if(economico){fuente(18);derecha(moneda(l.precio),846,inicio);derecha(`${decimal(l.iva)} %`,963,inicio);derecha(moneda(redondear(l.cantidad*l.precio)),1150,inicio);}}y+=14;ctx.strokeStyle='#e3ebf2';ctx.beginPath();ctx.moveTo(MARGEN,y-5);ctx.lineTo(ANCHO-MARGEN,y-5);ctx.stroke();indice+=parte.length;if(indice<lineas.length){nuevaPagina();cabeceraTabla();}}}

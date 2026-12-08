@@ -1,3 +1,4 @@
+import { exigirPermisoCuenta } from './cuentas.js';
 import { listar, obtener, guardar, reemplazarTablas, migrarIdentidades, bloqueoDatos } from './db.js';
 import { estado, nombresModo, esAdmin } from './estado.js';
 import { config, cuenta, guardarConfig, mantenimiento } from './m365.js';
@@ -21,7 +22,7 @@ export async function iniciarModos(){
 }
 async function actualizarEstadoGestion(){if(estado.modo!=='gestion')return;const meta=await obtener('spMeta',1);estado.pendientes=(await listar('colaSubida')).length>0;await guardarModo({pendientes:estado.pendientes,ultimaSincronizacion:meta?.ultimaSincronizacion||null});pintarEstado();}
 export function pintarEstado(){const el=document.getElementById('conexion');if(!el)return;el.textContent=nombresModo[estado.modo]+' · '+(!navigator.onLine?'Sin conexión':estado.modo==='dispositivo'?'En el dispositivo':estado.pendientes?'Cambios pendientes':ajustes.ultimaSincronizacion?'Sincronizado hace '+Math.max(0,Math.floor((Date.now()-Date.parse(ajustes.ultimaSincronizacion))/60000))+' min':'En el dispositivo');}
-export async function cambiarModo(nuevo,opciones={}){return bloqueoDatos(()=>cambiarModoDatos(nuevo,opciones));}
+export async function cambiarModo(nuevo,opciones={}){await exigirPermisoCuenta('ajustes');return bloqueoDatos(()=>cambiarModoDatos(nuevo,opciones));}
 async function cambiarModoDatos(nuevo,{subirLocales=false}={}){
   if(!Object.hasOwn(nombresModo,nuevo))throw new Error('Modo no válido.');
   const c=await config(),espacio=nuevo==='carpeta'?(c.demo?'demo':c.carpetaOneDrive?.driveId+':'+c.carpetaOneDrive?.id):'';

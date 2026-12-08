@@ -1,3 +1,4 @@
+import { normalizarPerfil, AVISO_PERMISO } from './permisos.js';
 import { estado } from './estado.js';
 import { iniciarDB, obtener, listar, reemplazarTablas } from './db.js';
 export const CUENTA_DEMO={homeAccountId:'demo@ejemplo.invalid',username:'demo@ejemplo.invalid',name:'Técnico de demostración'};
@@ -40,3 +41,6 @@ export async function tecnicoCuenta(){
   if(estado.modo==='gestion'){const m=await obtener('spMeta',1);return m?.tecnicosApp?.tecnicos?.find(t=>t.email.toLowerCase()===c.email.toLowerCase()&&t.activo)||null;}
   return {nombre:c.nombre||c.email,serie:(await obtener('empresa',1)).serie};
 }
+
+export async function permisosCuenta(){return normalizarPerfil(estado.cuenta&&estado.modo==='gestion'?await tecnicoCuenta()||{}:{}).permisos;}
+export async function exigirPermisoCuenta(clave){if(!(await permisosCuenta())[clave])throw new Error(AVISO_PERMISO);}

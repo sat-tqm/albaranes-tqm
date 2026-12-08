@@ -1,3 +1,4 @@
+import { normalizarPerfil } from './permisos.js';
 import { CUENTA_DEMO, cuentaElegida, elegirSesion, cerrarSesionLocal, conexionCompartida } from './cuentas.js';
 import { estado } from './estado.js';
 import { obtener, listar, guardar, eliminar, reemplazarTablas, copia } from './db.js';
@@ -63,7 +64,7 @@ export function leerReglasCobro(ajustes){try{const a=ajustes.find(a=>a.Title==='
 export function leerTecnicosApp(ajustes){
   try{const a=ajustes.find(a=>a.Title==='TecnicosApp'),d=JSON.parse(a?.ValorLargo?.trim()?a.ValorLargo:a?.Valor),emails=new Set(),series=new Set();
     if(d?.version!==1||!Array.isArray(d.tecnicos))return null;
-    for(const t of d.tecnicos){if(!t||typeof t.email!=='string'||!t.nombre?.trim()||!/^\S+@\S+\.\S+$/.test(t.email)||!/^[A-Z0-9]{1,12}$/.test(t.serie)||typeof t.activo!=='boolean'||emails.has(t.email.toLowerCase())||series.has(t.serie))return null;emails.add(t.email.toLowerCase());series.add(t.serie);}return d;
+    for(const t of d.tecnicos){if(!t||typeof t.email!=='string'||!t.nombre?.trim()||!/^\S+@\S+\.\S+$/.test(t.email)||!/^[A-Z0-9]{1,12}$/.test(t.serie)||typeof t.activo!=='boolean'||emails.has(t.email.toLowerCase())||series.has(t.serie))return null;emails.add(t.email.toLowerCase());series.add(t.serie);Object.assign(t,normalizarPerfil(t));}return d;
   }catch{return null;}
 }
 export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');const c=await config();if(c.demo)await prepararDemo();const columnas={};for(const n of ['Clientes','Bonos','Albaranes','Servicios','Ajustes']){columnas[n]=(await paginas(lista(c,n)+'/columns')).flatMap(x=>x.lookup?[x.name,x.name+'LookupId']:[x.name]) /* Graph llama «Servicio» a la columna de búsqueda; su valor se escribe como «ServicioLookupId». */;}

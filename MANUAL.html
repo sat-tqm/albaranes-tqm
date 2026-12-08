@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual · Albaranes TQM 1.5.0</title>
+<title>Manual · Albaranes TQM 1.6.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Krub:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -48,12 +48,12 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
   <img src="assets/img/logo-tqm.svg" alt="TQM Sistemas">
   <div>
     <h1>Manual de Albaranes TQM</h1>
-    <p>Versión 1.5.0 · diciembre de 2026 · Para técnicos, administradores y mantenimiento</p>
+    <p>Versión 1.6.0 · diciembre de 2026 · Para técnicos, administradores y mantenimiento</p>
   </div>
 </header>
 
 <div class="contenedor">
-<nav aria-label="Índice"><p><a href="#cuenta">Entrada y cuenta del técnico</a></p>
+<nav aria-label="Índice"><p><a href="#perfiles">Perfiles y permisos</a></p><p><a href="#cuenta">Entrada y cuenta del técnico</a></p>
   <strong>Para usar la app</strong>
   <ol>
     <li><a href="#que-es">Qué es</a></li>
@@ -452,8 +452,11 @@ Mantenimiento informático (h);MANT-H;45,00;21;h;Actuaciones</pre>
   </ol>
 </section>
 
-<footer>TQM Sistemas · Albaranes TQM 1.5.0 · Manual actualizado el 07/12/2026</footer>
+<section id="perfiles"><h2>Perfiles y permisos</h2><p>El administrador los asigna en Gestión TQM › Configurar › Técnicos de la app. Llegan al móvil al sincronizar. Responsable permite todo; Técnico permite Horas e Importes por defecto. Se pueden personalizar las casillas. Los técnicos antiguos sin perfil conservan todos los permisos.</p><ul><li>Horas: consultar la sección de control de horas.</li><li>Tarifas: consultar y cambiar las tarifas.</li><li>Clientes: crear, editar y borrar clientes y sus planes; sin permiso se pueden consultar y elegir en albaranes.</li><li>Importes: mostrar euros en pantallas y PDF; sin permiso el PDF conserva conceptos y horas, sin precios ni totales. No altera cálculos ni datos guardados.</li><li>Ajustes: configurar modo, planes, empresa, PDF, Microsoft 365 avanzado y Excel. Sin permiso quedan numeración y firma propia, cola, copia, acerca de, cuenta y conexión/actualización de Microsoft 365.</li><li>Editar firmados: reabrir o editar un albarán firmado. Sin permiso se puede consultar, compartir, descargar el PDF y duplicar para crear otro.</li></ul><p>Los perfiles son una ordenación de la app, no una barrera de seguridad. Lo que protege los datos son los permisos de SharePoint.</p></section>
+
+<footer>TQM Sistemas · Albaranes TQM 1.6.0 · Manual actualizado el 08/12/2026</footer>
 </main>
 </div>
+
 </body>
 </html>

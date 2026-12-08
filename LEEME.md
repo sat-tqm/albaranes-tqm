@@ -284,3 +284,18 @@ Se guardan el tipo, contrato/bono, actuación, desplazamiento, reparto e importe
 La subida utiliza una lista explícita. Actuacion, Salida, HorasFacturables, SalidaFacturable e ImporteFacturable solo se envían si existen las columnas. Nunca se escriben Importe, Desplazamiento ni Facturado. Las notas conservan el prefijo reconocido por Gestión y terminan en PDF: url. Los vínculos de contrato y bono son excluyentes.
 
 La demo incorpora Sistemas Estándar (1 h y 1 salida, 35 €/h y 10 €/salida), Sistemas Básico (0 incluidos, 40 €/h y 12 €/salida) y Bono de horas (10 €/salida). Taller tiene Estándar y bono; Comercio tiene Básico; Oficina usa tarifas. Un simulador previo sin ReglasCobro se completa conservando documentos, compras y datos; sus dos contratos iniciales antiguos se marcan sin mantenimiento para no interferir en estos ejemplos. La demo no altera precios del catálogo existente: ajusta las tarifas o importa la plantilla para probar precios normales.
+
+## Perfiles y permisos
+
+El administrador los asigna en Gestión TQM › Configurar › Técnicos de la app. Llegan al móvil al sincronizar. Responsable permite todo; Técnico permite Horas e Importes por defecto. Se pueden personalizar las casillas. Los técnicos antiguos sin perfil conservan todos los permisos.
+
+- Horas: consultar la sección de control de horas.
+- Tarifas: consultar y cambiar las tarifas.
+- Clientes: crear, editar y borrar clientes y sus planes; sin permiso se pueden consultar y elegir en albaranes.
+- Importes: mostrar euros en pantallas y PDF; sin permiso el PDF conserva conceptos y horas, sin precios ni totales. No altera cálculos ni datos guardados.
+- Ajustes: configurar modo, planes, empresa, PDF, Microsoft 365 avanzado y Excel. Sin permiso quedan numeración y firma propia, cola, copia, acerca de, cuenta y conexión/actualización de Microsoft 365.
+- Editar firmados: reabrir o editar un albarán firmado. Sin permiso se puede consultar, compartir, descargar el PDF y duplicar para crear otro.
+
+Los perfiles son una ordenación de la app, no una barrera de seguridad. Lo que protege los datos son los permisos de SharePoint.
+
+Comprobación local sin red: `node --test pruebas/perfiles.test.cjs tmp/pruebas/cuentas.test.cjs` (política, rutas, firmados, compatibilidad y PDF simulado). Las pruebas quedan fuera de publicación, conforme a `.gitignore`.
