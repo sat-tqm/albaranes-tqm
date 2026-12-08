@@ -1,3 +1,4 @@
+import { resumenCobro } from './horas.js';
 import { cargarImagen, moneda, decimal, redondear, totales, fecha, fechaHora, horas } from './utilidades.js';
 const ANCHO=1240, ALTO=1754, MARGEN=76, LIMITE=1620;
 // Divide también palabras sin espacios para no desbordar una columna.
@@ -14,6 +15,8 @@ export async function generarPDF(a,empresa){
   nuevaPagina();titulo('Empresa');texto(empresa.nombre,{peso:600});texto([empresa.cif?`CIF: ${empresa.cif}`:'',empresa.direccion,[empresa.cp,empresa.poblacion,empresa.provincia].filter(Boolean).join(' · '),[empresa.telefono,empresa.email,empresa.web].filter(Boolean).join(' · ')].filter(Boolean).join('\n'),{tam:20});y+=22;
   const c=a.clienteSnapshot;titulo('Cliente');texto(c.nombre,{peso:600});texto([c.cif?`CIF / NIF: ${c.cif}`:'',c.direccion,c.poblacion,[c.telefono,c.email].filter(Boolean).join(' · '),c.contacto?`Contacto: ${c.contacto}`:''].filter(Boolean).join('\n'),{tam:20});y+=25;
   titulo('Datos del servicio');texto(`Técnico: ${a.tecnico||'—'}`,{tam:21});if(empresa.mostrarHoras)texto(`Inicio: ${a.horaInicio||'—'}  ·  Fin: ${a.horaFin||'—'}  ·  Duración: ${horas(a.horaInicio,a.horaFin)||'—'}`,{tam:21});y+=22;
+  texto(`Tipo de cobro: ${a.tipoCobro||'Facturable'} · Horas a computar: ${decimal(a.horasComputar)}`,{tam:21});if(a.tipoCobro==='Bono'&&a.horasRestantesBono!==undefined)texto(`Horas restantes del bono tras este servicio: ${decimal(a.horasRestantesBono)} h`,{tam:21});y+=12;
+  if(resumenCobro(a))texto(resumenCobro(a),{tam:21});
   if(a.trabajoRealizado){titulo('Trabajo realizado');texto(a.trabajoRealizado);y+=25;}
   titulo('Actuaciones y materiales');
   const economico=empresa.mostrarImportes,anchoDescripcion=economico?490:865;
@@ -23,6 +26,7 @@ export async function generarPDF(a,empresa){
   if(!a.lineas.length)texto('Sin líneas de actuación.',{tam:20});y+=20;
   if(economico){const t=totales(a.lineas);const valores=[['Base imponible',moneda(t.base)],...Object.entries(t.tipos).map(([tipo,v])=>[`IVA ${decimal(tipo)} %`,moneda(v)]),['TOTAL',moneda(t.total)]];for(let i=0;i<valores.length;i++){espacio(55);const ultimo=i===valores.length-1;fuente(ultimo?27:22,ultimo?700:400);ctx.fillStyle='#1E539F';ctx.fillText(valores[i][0],700,y);derecha(valores[i][1],ANCHO-MARGEN,y);y+=ultimo?52:38;}y+=20;}
   if(a.observaciones){titulo('Observaciones');texto(a.observaciones);y+=25;}
+  if(a.firmaTecnico){espacio(200);titulo('Firma del técnico');const img=await cargarImagen(a.firmaTecnico),escala=Math.min(600/img.width,120/img.height);ctx.drawImage(img,MARGEN,y,img.width*escala,img.height*escala);y+=135;texto(a.tecnico||'',{tam:19});}
   espacio(290);titulo('Conformidad del cliente');if(a.firma){const firma=await cargarImagen(a.firma.dataURL);const escala=Math.min(600/firma.width,140/firma.height);ctx.drawImage(firma,MARGEN,y,firma.width*escala,firma.height*escala);y+=155;texto(a.firma.nombre,{tam:21,peso:600});if(a.firma.dni)texto(`DNI: ${a.firma.dni}`,{tam:19});texto(`Firmado: ${fechaHora(a.firma.fecha)}`,{tam:19});}else texto('PENDIENTE DE FIRMA',{peso:600,color:'#8b610a'});y+=20;
   texto('El cliente declara conforme el trabajo realizado',{tam:18});y+=12;
   // Cláusulas en letra pequeña: se mide el bloque completo para no dejar una página casi vacía.

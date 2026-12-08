@@ -37,7 +37,7 @@ try {
             if ($contexto.Request.HttpMethod -notin @('GET','HEAD')) { $respuesta.StatusCode=405; continue }
             $rutaRelativa = [Uri]::UnescapeDataString($contexto.Request.Url.AbsolutePath).TrimStart('/')
             if ([string]::IsNullOrWhiteSpace($rutaRelativa)) { $rutaRelativa='index.html' }
-            $permitido = $rutaRelativa -match '^(index\.html|manifest\.webmanifest|sw\.js|css/app\.css|js/[a-zA-Z/]+\.js|assets/img/(logo-tqm\.(png|svg)|icono-(192|512)\.png))$'
+            $permitido = $rutaRelativa -match '^(index\.html|MANUAL\.html|manifest\.webmanifest|sw\.js|css/app\.css|js/[a-zA-Z0-9/_-]+(\.min)?\.js|assets/img/(logo-tqm\.(png|svg)|icono-(192|512)\.png))$'
             $rutaCompleta = [IO.Path]::GetFullPath([IO.Path]::Combine($raizApp,$rutaRelativa.Replace('/',[IO.Path]::DirectorySeparatorChar)))
             if (-not $permitido -or -not $rutaCompleta.StartsWith($prefijoRaiz,[StringComparison]::OrdinalIgnoreCase)) { $respuesta.StatusCode=403; continue }
             if (-not [IO.File]::Exists($rutaCompleta)) { $respuesta.StatusCode=404; continue }

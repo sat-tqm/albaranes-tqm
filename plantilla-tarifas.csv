@@ -1,5 +1,5 @@
-﻿nombre;referencia;precio;iva;unidad
-Mantenimiento informático (hora);MANT-H;45,00;21;h
-Instalación cámara CCTV;CCTV-INS;60,00;21;ud
-Cable de red Cat6 (metro);CAB-C6;1,20;21;m
-Desplazamiento Irún;DESP-IRU;15,00;21;ud
+nombre;referencia;precio;iva;unidad;categoria
+Mantenimiento informático (h);MANT-H;45,00;21;h;Actuaciones
+Remoto (TeamViewer) (h);REM-H;45,00;21;h;Actuaciones
+Desplazamiento Irún;DESP-IRU;15,00;21;ud;Desplazamientos
+Desplazamiento Donostia;DESP-DON;25,00;21;ud;Desplazamientos
