@@ -1,3 +1,4 @@
+import { pedirSalida } from './dialogos.js';
 import { normalizarPerfil } from './permisos.js';
 import { CUENTA_DEMO, cuentaElegida, elegirSesion, cerrarSesionLocal, conexionCompartida } from './cuentas.js';
 import { estado } from './estado.js';
@@ -23,7 +24,19 @@ export function validarConfig(c){
 }
 export async function guardarConfig(c){if(estado.sincronizando)throw new Error('Espera a que termine la sincronización de la carpeta.');const nueva=validarConfig(c),anterior=await config();if(procesando)throw new Error('Espera a que termine la subida.');if(anterior.demo!==nueva.demo||anterior.siteId!==nueva.siteId||JSON.stringify(anterior.listas)!==JSON.stringify(nueva.listas)){if((await listar('colaSubida')).length)throw new Error('Hay subidas pendientes. Resuélvelas antes de cambiar de entorno.');await reemplazarTablas({spClientes:[],spBonos:[],spAlbaranes:[],spServicios:[],spMeta:[]});}await guardar('ajustesM365',nueva);conexionCompartida(nueva);configuracion=nueva;if(anterior.demo!==nueva.demo||anterior.clientId!==nueva.clientId||anterior.tenantId!==nueva.tenantId)msalApp=null;marcarDemo();}
 function marcarDemo(){document.getElementById('modo-demo')?.remove();if(configuracion?.demo){const d=document.createElement('div');d.id='modo-demo';d.textContent='MODO DEMOSTRACIÓN';document.querySelector('header').after(d);}}
-export async function importarEnlace(){if(!location.hash.startsWith('#config='))return;try{const texto=location.hash.slice(8).replace(/-/g,'+').replace(/_/g,'/');const c=validarConfig(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(texto),c=>c.charCodeAt(0)))));if(confirm(`Conectar con: ${c.demo?'MODO DEMOSTRACIÓN':'sitio GestionTQM'}\nSitio: ${c.siteId||'sin configurar'}\nListas: ${Object.entries(c.listas).map(([k,v])=>k+': '+(v||'sin configurar')).join('\n')}\n¿Guardar esta configuración?`))await guardarConfig(c);}catch(e){aviso(e.message,true);}finally{history.replaceState(null,'',location.pathname+location.search+'#ajustes');}}
+function leerEnlaceConfigCrudo(texto){return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(texto.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));}
+// Lee un enlace de configuración: URL completa, «#config=…», «config=…» o solo el código. Lanza un error claro si no vale.
+export function leerEnlaceConfig(entrada){
+  let texto=String(entrada||'').trim();const i=texto.indexOf('config=');if(i>=0)texto=texto.slice(i+7);
+  texto=texto.split(/[\s&#]/)[0];
+  if(!texto)throw new Error('Pega el enlace de configuración que te envió tu administrador.');
+  if(!/^[A-Za-z0-9_+/=-]+$/.test(texto))throw new Error('El texto pegado no es un enlace de configuración de Albaranes TQM.');
+  let datos;try{datos=leerEnlaceConfigCrudo(texto);}catch{throw new Error('El enlace está incompleto o dañado. Cópialo entero otra vez.');}
+  const c=validarConfig(datos);if(!c.demo&&!(c.clientId&&c.tenantId))throw new Error('El enlace no incluye la conexión con Microsoft 365. Pide a tu administrador uno nuevo desde Gestión TQM.');
+  return c;
+}
+export async function importarTextoConfig(entrada){const c=leerEnlaceConfig(entrada);await guardarConfig(c);return c;}
+export async function importarEnlace(){if(!location.hash.startsWith('#config='))return;try{const c=validarConfig(leerEnlaceConfigCrudo(location.hash.slice(8)));if(confirm(`Conectar con: ${c.demo?'MODO DEMOSTRACIÓN':'sitio GestionTQM'}\nSitio: ${c.siteId||'sin configurar'}\nListas: ${Object.entries(c.listas).map(([k,v])=>k+': '+(v||'sin configurar')).join('\n')}\n¿Guardar esta configuración?`))await guardarConfig(c);}catch(e){aviso(e.message,true);}finally{history.replaceState(null,'',location.pathname+location.search+'#ajustes');}}
 export async function enlaceConfig(){const c={...await config()};delete c.tecnico;delete c.carpetaOneDrive;delete c.id;const bytes=new TextEncoder().encode(JSON.stringify(c));return location.origin+location.pathname+'#config='+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 export async function recargarConfig(){configuracion=null;const c=await config(),comun=JSON.parse(localStorage.getItem('tqm-conexion')||'null');if(comun){configuracion={...c,...conexionCompartida(comun),id:1};await guardar('ajustesM365',configuracion);}marcarDemo();}
 export async function iniciarM365(){
@@ -32,18 +45,24 @@ export async function iniciarM365(){
   if(!c.demo&&c.clientId&&c.tenantId){
     msalApp=new window.msal.PublicClientApplication({auth:{clientId:c.clientId,authority:'https://login.microsoftonline.com/'+c.tenantId,redirectUri:location.origin+location.pathname,navigateToLoginRequestUrl:false},cache:{cacheLocation:'localStorage'}});
     await msalApp.initialize();const r=await msalApp.handleRedirectPromise();
-    if(r?.account){msalApp.setActiveAccount(r.account);await elegirSesion(r.account);history.replaceState(null,'',location.pathname+location.search+(r.state?.startsWith('#')&&!r.state.startsWith('#config=')?r.state:'#albaranes'));}
+    if(r?.account){sessionStorage.removeItem('tqm-pedir-credenciales');msalApp.setActiveAccount(r.account);await elegirSesion(r.account);sessionStorage.setItem('tqm-recien-entrado','1');history.replaceState(null,'',location.pathname+location.search+(r.state?.startsWith('#')&&!r.state.startsWith('#config=')?r.state:'#albaranes'));}
     else {const elegida=cuentaElegida();msalApp.setActiveAccount(msalApp.getAllAccounts().find(a=>a.homeAccountId===elegida?.homeAccountId)||null);}
   }
 }
 export function cuenta(){const c=cuentaElegida();return c?{homeAccountId:c.homeAccountId,username:c.email,name:c.nombre}:null;}
 export async function conectar(){
   const c=await config();
-  if(c.demo){await elegirSesion(CUENTA_DEMO);location.hash='albaranes';location.reload();return;}
+  if(c.demo){await elegirSesion(CUENTA_DEMO);sessionStorage.setItem('tqm-recien-entrado','1');location.hash='albaranes';location.reload();return;}
   if(!msalApp){await iniciarM365();if(!msalApp)throw new Error('Esta app aún no está conectada con Microsoft 365. Abre el enlace de configuración que te envíe tu administrador (o configúralo en Ajustes › Microsoft 365) o usa la app sin cuenta.');}
-  await msalApp.loginRedirect({scopes:scopes(),prompt:'select_account',state:'#albaranes'});
+  await msalApp.loginRedirect({scopes:scopes(),prompt:sessionStorage.getItem('tqm-pedir-credenciales')==='1'?'login':'select_account',state:'#albaranes'});
 }
-export async function desconectar(){cerrarSesionLocal();}
+export async function desconectar(){
+  const accion=await pedirSalida((await listar('colaSubida')).length);if(!accion)return false;
+  const c=await config(),account=msalApp?.getAllAccounts().find(a=>a.homeAccountId===cuenta()?.homeAccountId);
+  sessionStorage.removeItem('tqm-recien-entrado');
+  if(accion==='microsoft'&&!c.demo&&msalApp&&account){sessionStorage.setItem('tqm-pedir-credenciales','1');cerrarSesionLocal({recargar:false});try{await msalApp.logoutRedirect({account,postLogoutRedirectUri:location.origin+location.pathname});}catch(e){location.reload();throw e;}}
+  else cerrarSesionLocal();return true;
+}
 async function token(){if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');const activa=msalApp.getAllAccounts().find(a=>a.homeAccountId===cuenta().homeAccountId);if(!activa)throw new Error('Vuelve a entrar con Microsoft para sincronizar. Puedes seguir trabajando sin conexión.');try{return (await msalApp.acquireTokenSilent({scopes:scopes(),account:activa})).accessToken;}catch(e){if(e instanceof window.msal.InteractionRequiredAuthError){await msalApp.acquireTokenRedirect({scopes:scopes(),account:activa,state:location.hash});throw new Error('Completa el inicio de sesión.');}throw e;}}
 export async function graph(ruta,{method='GET',body,headers={}}={}){
   if((await config()).demo)return graphDemo(ruta,{method,body});
@@ -64,7 +83,10 @@ export function leerReglasCobro(ajustes){try{const a=ajustes.find(a=>a.Title==='
 export function leerTecnicosApp(ajustes){
   try{const a=ajustes.find(a=>a.Title==='TecnicosApp'),d=JSON.parse(a?.ValorLargo?.trim()?a.ValorLargo:a?.Valor),emails=new Set(),series=new Set();
     if(d?.version!==1||!Array.isArray(d.tecnicos))return null;
-    for(const t of d.tecnicos){if(!t||typeof t.email!=='string'||!t.nombre?.trim()||!/^\S+@\S+\.\S+$/.test(t.email)||!/^[A-Z0-9]{1,12}$/.test(t.serie)||typeof t.activo!=='boolean'||emails.has(t.email.toLowerCase())||series.has(t.serie))return null;emails.add(t.email.toLowerCase());series.add(t.serie);Object.assign(t,normalizarPerfil(t));}return d;
+    for(const t of d.tecnicos){if(!t||typeof t.email!=='string'||!t.nombre?.trim()||!/^\S+@\S+\.\S+$/.test(t.email)||!/^[A-Z0-9]{1,12}$/.test(t.serie)||typeof t.activo!=='boolean'||emails.has(t.email.toLowerCase())||series.has(t.serie))return null;emails.add(t.email.toLowerCase());series.add(t.serie);Object.assign(t,normalizarPerfil(t));}
+    const correo=d.correo===undefined?{oficina:'',asunto:'',copiaCliente:true}:d.correo;
+    if(!correo||typeof correo!=='object'||Array.isArray(correo)||typeof correo.oficina!=='string'||typeof correo.asunto!=='string'||typeof correo.copiaCliente!=='boolean'||correo.oficina.length>2000||correo.asunto.length>300||/[\r\n]/.test(correo.asunto)||correo.oficina.trim()&&correo.oficina.split(',').some(v=>!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v.trim())))return null;
+    return {...d,correo:{oficina:correo.oficina.trim(),asunto:correo.asunto.trim(),copiaCliente:correo.copiaCliente}};
   }catch{return null;}
 }
 export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');const c=await config();if(c.demo)await prepararDemo();const columnas={};for(const n of ['Clientes','Bonos','Albaranes','Servicios','Ajustes']){columnas[n]=(await paginas(lista(c,n)+'/columns')).flatMap(x=>x.lookup?[x.name,x.name+'LookupId']:[x.name]) /* Graph llama «Servicio» a la columna de búsqueda; su valor se escribe como «ServicioLookupId». */;}

@@ -1,4 +1,4 @@
-import { exigirPermisoCuenta } from './cuentas.js';
+import { exigirPermisoCuenta, tecnicoCuenta } from './cuentas.js';
 import { listar, obtener, guardar, reemplazarTablas, migrarIdentidades, bloqueoDatos } from './db.js';
 import { estado, nombresModo, esAdmin } from './estado.js';
 import { config, cuenta, guardarConfig, mantenimiento } from './m365.js';
@@ -29,6 +29,20 @@ async function cambiarModoDatos(nuevo,{subirLocales=false}={}){
   if((nuevo!==estado.modo||espacio!==estado.espacio)&&!confirm('¿Cambiar a «'+nombresModo[nuevo]+'»? Se conservarán todos los datos locales.'))return false;
   if(nuevo==='carpeta'&&!c.demo&&!c.carpetaOneDrive?.driveId)throw new Error('Selecciona antes una carpeta en OneDrive.');
   await guardarModo({modo:nuevo,asistente:true,subirLocales,espacio,ultimaSincronizacion:nuevo===estado.modo?ajustes.ultimaSincronizacion:null,tecnico:nuevo==='carpeta'&&espacio===ajustes.espacio?ajustes.tecnico:null,pendientes:true});estado.modo=nuevo;estado.espacio=espacio;estado.tecnico=ajustes.tecnico;estado.pendientes=true;pintarEstado();return true;
+}
+// Al entrar con Microsoft en modo «Solo este dispositivo», conecta sola con Gestión TQM si la cuenta es un técnico dado de alta allí.
+export async function conectarGestionTrasEntrar(){
+  if(sessionStorage.getItem('tqm-recien-entrado')!=='1')return;sessionStorage.removeItem('tqm-recien-entrado');
+  if(!estado.cuenta||estado.modo!=='dispositivo'||!navigator.onLine)return;
+  const c=await config();if(!c.demo&&!(c.clientId&&c.siteId))return;
+  const anterior={...ajustes};
+  const volver=async mensaje=>{await bloqueoDatos(()=>guardarModo({...anterior}));estado.modo=anterior.modo;estado.espacio=anterior.espacio||'';estado.tecnico=anterior.tecnico||null;estado.pendientes=!!anterior.pendientes;pintarEstado();aviso(mensaje,true);};
+  await bloqueoDatos(()=>guardarModo({modo:'gestion',asistente:true,subirLocales:false,espacio:'',ultimaSincronizacion:null,tecnico:null,pendientes:true}));
+  estado.modo='gestion';estado.espacio='';estado.tecnico=null;estado.pendientes=true;pintarEstado();
+  try{await mantenimiento({forzar:true});}catch(e){await volver('No se pudo conectar con Gestión TQM ('+e.message+'). Sigues en «Solo este dispositivo».');return;}
+  const t=await tecnicoCuenta();
+  if(!t){await volver('Tu cuenta no está dada de alta en Gestión TQM › Técnicos de la app. Sigues en «Solo este dispositivo».');return;}
+  aviso('Conectada a Gestión TQM como '+t.nombre+'.');window.dispatchEvent(new Event('gestion-actualizada'));
 }
 export function fusionarComun(a,b){
   const resultado={formato:'albaranes-tqm-comun',version:1};

@@ -23,7 +23,7 @@ export async function elegirSesion(cuenta){
   };
   if(navigator.locks)await navigator.locks.request('tqm-registro-cuentas',tarea);else await tarea();
 }
-export function cerrarSesionLocal(){const r=registroCuentas();r.actual=null;localStorage.setItem('tqm-cuentas',JSON.stringify(r));location.hash='entrada';location.reload();}
+export function cerrarSesionLocal({recargar=true}={}){const r=registroCuentas();r.actual=null;localStorage.setItem('tqm-cuentas',JSON.stringify(r));location.hash='entrada';if(recargar)location.reload();}
 export async function abrirSesion(){
   const r=registroCuentas();estado.cuenta=cuentaElegida();if(!r.actual)return;
   const base=r.cuentas[r.actual].base;if(base==='albaranes-tqm')return;

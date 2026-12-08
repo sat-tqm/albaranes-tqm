@@ -1,9 +1,11 @@
-# Albaranes TQM · v1.5.0
+# Albaranes TQM · v1.7.0
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
 
 ## Entrada y datos por cuenta (1.5.0)
+
+Al entrar con Microsoft en modo «Solo este dispositivo», si la cuenta está dada de alta en Gestión TQM › Técnicos de la app, la app pasa sola a «Conectada a Gestión TQM»; si no, se queda como estaba.
 
 Al abrir por primera vez aparece la entrada con el logotipo TQM y dos opciones: **Entrar con Microsoft** o **Usar sin cuenta**. La elección se recuerda en el móvil. Si faltan los identificadores de Microsoft, la entrada explica cómo recibir el enlace del administrador; también puedes entrar sin cuenta y configurarlos en Ajustes › Microsoft 365. No se guardan contraseñas ni tokens fuera de la caché que gestiona MSAL.
 
@@ -200,8 +202,8 @@ Estos pasos los realiza el administrador en **Microsoft Entra admin center**, de
 4. En **Permisos de API → Agregar un permiso → Microsoft Graph → Permisos delegados**, añade **Sites.Manage.All** y **Files.ReadWrite**. Concede el consentimiento de administrador para la organización cuando lo requiera Entra. Scopes solicitados: https://graph.microsoft.com/Sites.Manage.All y https://graph.microsoft.com/Files.ReadWrite.
 5. En **Información general**, copia el ID de aplicación (clientId) y el ID del directorio (tenantId). Introdúcelos en **Ajustes → Microsoft 365 → Avanzado** de la PWA. Nunca los pegues en archivos JS.
 6. Obtén siteId mediante Microsoft Graph, con una herramienta autorizada por el administrador: GET /sites/tqmsistemas.sharepoint.com:/sites/GestionTQM. Consulta después GET /sites/{siteId}/lists y copia los ID de Clientes, Bonos, Albaranes, Servicios y Ajustes. La app necesita los ID, no las URL de las listas. Introduce los cinco ID y siteId en Avanzado y guarda.
-7. Concede al usuario acceso al sitio y a sus listas y biblioteca. El consentimiento de API no sustituye los permisos del usuario en SharePoint. Pulsa **Conectar con Microsoft 365**, elige cuenta y luego **Actualizar desde Gestión TQM**. **Cambiar de cuenta** vuelve a abrir la selección de cuenta; **Desconectar** usa logout por redirect.
-8. Revisa el nombre del técnico que se escribirá en Tecnico y configura una **serie propia por técnico** en Numeración. Revisa también Email de la oficina y el asunto.
+7. Concede al usuario acceso al sitio y a sus listas y biblioteca. El consentimiento de API no sustituye los permisos del usuario en SharePoint. Pulsa **Conectar con Microsoft 365**, elige cuenta y luego **Actualizar desde Gestión TQM**. **Cambiar de cuenta** vuelve a abrir la selección de cuenta; **Desconectar** abre el diálogo de salida; elige **Salir y cerrar la sesión de Microsoft** para el logout por redirect.
+8. Revisa el nombre del técnico que se escribirá en Tecnico y configura una **serie propia por técnico** en Numeración. Configura email(s) de oficina y asunto en Gestión TQM › Configurar › Técnicos de la app.
 9. Solo cuando se quiera habilitar la escritura, activa **Subir mis albaranes firmados a Gestión TQM** (desactivado por defecto). Elige por separado PDF en SharePoint y/o carpeta de OneDrive. Los documentos que ya estaban firmados antes de activar la subida deben editarse y volver a firmarse para entrar en la cola.
 
 Para probar login real en localhost registra también la URI exacta del servidor local como SPA. No hacen falta credenciales ni Entra para probar el modo demostración. Si falla el login, la aplicación sigue permitiendo usar los datos locales y la caché existente.
@@ -299,3 +301,34 @@ El administrador los asigna en Gestión TQM › Configurar › Técnicos de la a
 Los perfiles son una ordenación de la app, no una barrera de seguridad. Lo que protege los datos son los permisos de SharePoint.
 
 Comprobación local sin red: `node --test pruebas/perfiles.test.cjs tmp/pruebas/cuentas.test.cjs` (política, rutas, firmados, compatibilidad y PDF simulado). Las pruebas quedan fuera de publicación, conforme a `.gitignore`.
+
+
+## Novedades 1.7.0: alta, correo y salida
+
+Se conserva la conexión automática con Gestión tras entrar de la 1.6.1 pendiente de publicación.
+
+En **Gestión TQM › Configurar › Técnicos de la app**, el administrador dispone de **QR móvil** por técnico. El móvil escanea el QR, acepta conectar con GestionTQM y pulsa **Entrar con Microsoft** con la cuenta indicada. El QR contiene la conexión común al sitio y las cinco listas, sin contraseñas ni tokens; el email mostrado sirve para indicar qué cuenta debe entrar. En modo prueba se muestra el aviso correspondiente. **Copiar enlace** permite distribuir el mismo enlace sin escanear.
+
+En esa misma pantalla, **Envío de partes por email** guarda uno o varios emails de oficina separados por comas, el asunto y **Ofrecer enviar copia al cliente** (activado inicialmente). El asunto admite `{numero}` y `{cliente}`. La app recibe estos ajustes al sincronizar; en modo Gestión tienen prioridad sobre los valores del móvil. Si la oficina o el asunto están vacíos en Gestión, se conserva el valor local como alternativa. Los dos campos de Datos de la empresa aparecen deshabilitados y remiten a Gestión. Sin conexión se usa la última configuración sincronizada.
+
+Al pulsar **Enviar a la oficina**, si está habilitada la copia se abre un diálogo con **Enviar copia al cliente**, marcada cuando hay email, y el email editable. Continuar valida la dirección; Cancelar no prepara el envío. El correo coloca las oficinas en Para y el cliente en CC. Sin oficina puede enviarse solo al cliente. Si se comparte el PDF con el menú del móvil, se copian todas las direcciones separadas por comas y aparece **«Direcciones copiadas: pégalas en Para»**; si el portapapeles no está disponible, se muestran para copiarlas. El usuario elige la aplicación, revisa y envía el mensaje. El cuerpo sigue ocultando el total cuando no existe permiso de Importes.
+
+La cabecera tiene **Salir** (solo icono en móviles estrechos). **Ajustes › Tu cuenta › Cerrar sesión** abre el mismo diálogo. Se avisa del número de albaranes pendientes de subir:
+
+- **Salir** vuelve a la entrada y mantiene la cuenta de Microsoft recordada.
+- **Salir y cerrar la sesión de Microsoft** cierra también la sesión de esa cuenta mediante Microsoft y vuelve a la entrada; la siguiente entrada solicita credenciales con `prompt: login`. En demostración o sin MSAL se realiza solo la salida local.
+- **Cancelar** mantiene la sesión abierta.
+
+Los datos de cada cuenta y su cola se conservan en este móvil; para subirlos hay que volver a entrar con esa misma cuenta. La solicitud de contraseña y MFA en Microsoft depende también de las políticas de la organización y de la sesión del dispositivo; la app no configura esas políticas.
+
+Gestión incluye **Contraseña** por técnico y las guías **Contraseña olvidada** y **Verificación en dos pasos (MFA)**. Solo abren los portales oficiales y explican los pasos: no cambian cuentas ni contraseñas, no añaden permisos Graph ni guardan contraseñas.
+
+**Compartir el enlace (Gestión).** La ventana QR móvil tiene **Compartir…**, que abre el menú del dispositivo (`navigator.share`: WhatsApp, Telegram, correo…). Si el navegador no lo tiene, aparecen **Enviar por WhatsApp** (`wa.me` sin número) y **Enviar por email** (`mailto` al técnico; si supera 1900 caracteres se copia el texto). El mensaje incluye el enlace y los pasos de instalación.
+
+**Icono en la pantalla de inicio.** `js/instalar.js` guarda `beforeinstallprompt` y, al abrir Albaranes con cuenta, muestra un aviso cerrable: **Instalar** en Android/Chrome/Edge, pasos de Compartir › Añadir a pantalla de inicio en iPhone/iPad, nada en el resto o si ya está instalada. Si se cierra, no vuelve hasta pasados 30 días. Ajustes › Acerca de › **Añadir a la pantalla de inicio** lo muestra a demanda.
+
+**Pegar enlace de configuración.** La entrada tiene este botón (destacado cuando no hay conexión Microsoft, el caso del icono en iPhone, que no comparte datos con Safari). Acepta la URL completa, `#config=…`, solo el código o el mensaje entero de WhatsApp; `leerEnlaceConfig` (m365.js) reutiliza el mismo descifrado y `validarConfig` que el enlace normal.
+
+**Listas en filas.** Clientes: una fila por cliente, separadores por letra sin acentos («#» para números), botón 📞 (`tel:`) y ›; buscador y «Actualizar desde Gestión TQM» fijos arriba. Albaranes: una fila por albarán (número, cliente, fecha, técnico, estado, importe si hay permiso, enviado o error de subida), separadores Hoy / Ayer / fecha; buscador y filtros fijos arriba. Sin rejilla, tampoco en escritorio.
+
+Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `js/dialogos.js` y `js/instalar.js` se incluyen en la caché 1.7.0 del service worker. Antes de usar en producción queda la comprobación en un móvil real del menú Compartir, el correo y el cierre Microsoft.

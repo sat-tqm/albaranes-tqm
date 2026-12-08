@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual · Albaranes TQM 1.6.0</title>
+<title>Manual · Albaranes TQM 1.7.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Krub:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -48,12 +48,12 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
   <img src="assets/img/logo-tqm.svg" alt="TQM Sistemas">
   <div>
     <h1>Manual de Albaranes TQM</h1>
-    <p>Versión 1.6.0 · diciembre de 2026 · Para técnicos, administradores y mantenimiento</p>
+    <p>Versión 1.7.0 · diciembre de 2026 · Para técnicos, administradores y mantenimiento</p>
   </div>
 </header>
 
 <div class="contenedor">
-<nav aria-label="Índice"><p><a href="#perfiles">Perfiles y permisos</a></p><p><a href="#cuenta">Entrada y cuenta del técnico</a></p>
+<nav aria-label="Índice"><p><a href="#novedades-170">QR, correo y Salir · 1.7.0</a></p><p><a href="#perfiles">Perfiles y permisos</a></p><p><a href="#cuenta">Entrada y cuenta del técnico</a></p>
   <strong>Para usar la app</strong>
   <ol>
     <li><a href="#que-es">Qué es</a></li>
@@ -89,6 +89,7 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
 <main>
 <section id="cuenta"><h2>Entrada, cuenta y serie del técnico</h2>
 <p>Al abrir por primera vez verás <b>Entrar con Microsoft</b> y <b>Usar sin cuenta</b>. El móvil recuerda tu elección. Si Microsoft todavía no está configurado, abre el enlace que te envíe el administrador o entra sin cuenta y abre Ajustes › Microsoft 365.</p>
+<p>Si entras con Microsoft y tu cuenta está dada de alta en Gestión TQM › Técnicos de la app, la app pasa sola al modo <b>Conectada a Gestión TQM</b> y trae tus datos. Si no lo está, sigues en «Solo este dispositivo».</p>
 <p>En <b>Ajustes › Tu cuenta</b> puedes cerrar sesión. Tus albaranes y tu firma se quedan guardados en el móvil y vuelven al entrar con esa cuenta. Otra cuenta o el modo sin cuenta tienen su propio espacio. La primera opción elegida conserva los datos que ya había en la app; las siguientes empiezan sin albaranes, clientes ni firmas.</p>
 <p>En <b>Conectada a Gestión TQM</b>, la oficina asigna tu nombre y serie desde <b>Configurar › Técnicos de la app</b>. Sincroniza la app para recibirlos. El técnico del albarán queda fijo y solo aparece tu firma en Ajustes. Los números salen como <b>DM-2026-0001</b>. Si tu cuenta no tiene una asignación activa, podrás consultar y enviar documentos anteriores, pero deberás pedir el alta para crear otros nuevos.</p>
 <p>Sin cobertura puedes trabajar con la última asignación sincronizada. Si Microsoft vuelve a pedir la entrada, tus documentos siguen guardados. En <b>Solo este dispositivo</b>, una cuenta utiliza su nombre y la serie de Numeración; sin cuenta eliges el técnico con el desplegable habitual.</p>
@@ -117,6 +118,8 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
     <li><strong>Android (Chrome):</strong> abre la dirección, menú <span class="btn">⋮</span> → <span class="btn">Añadir a pantalla de inicio</span> → <span class="btn">Instalar</span>.</li>
     <li><strong>iPhone (Safari):</strong> abre la dirección, <span class="btn">Compartir</span> → <span class="btn">Añadir a pantalla de inicio</span>.</li>
   </ul>
+  <p>Después de entrar, la app te propone <strong>Añadir Albaranes a tu pantalla de inicio</strong>: en Android pulsa <span class="btn">Instalar</span>; en iPhone sigue los pasos que indica. Si lo cierras, vuelve a ofrecerse pasados 30 días. También está en Ajustes › Acerca de › <span class="btn">Añadir a la pantalla de inicio</span>.</p>
+  <p><strong>iPhone:</strong> el icono de la pantalla de inicio no comparte datos con Safari. Si al abrirlo te pide configurar, copia el enlace que te envió el administrador y pulsa <span class="btn">Pegar enlace de configuración</span> en la entrada; después pulsa <span class="btn">Entrar con Microsoft</span>.</p>
   <p>La primera vez hay que abrirla con conexión. Después funciona sin cobertura.</p>
   <div class="ojo">Los datos se quedan en el navegador de ese móvil. Si borras los datos del navegador, usas modo incógnito o cambias de navegador, no los verás. Haz copias (<a href="#copias">apartado 14</a>) o usa la carpeta compartida.</div>
 </section>
@@ -454,7 +457,13 @@ Mantenimiento informático (h);MANT-H;45,00;21;h;Actuaciones</pre>
 
 <section id="perfiles"><h2>Perfiles y permisos</h2><p>El administrador los asigna en Gestión TQM › Configurar › Técnicos de la app. Llegan al móvil al sincronizar. Responsable permite todo; Técnico permite Horas e Importes por defecto. Se pueden personalizar las casillas. Los técnicos antiguos sin perfil conservan todos los permisos.</p><ul><li>Horas: consultar la sección de control de horas.</li><li>Tarifas: consultar y cambiar las tarifas.</li><li>Clientes: crear, editar y borrar clientes y sus planes; sin permiso se pueden consultar y elegir en albaranes.</li><li>Importes: mostrar euros en pantallas y PDF; sin permiso el PDF conserva conceptos y horas, sin precios ni totales. No altera cálculos ni datos guardados.</li><li>Ajustes: configurar modo, planes, empresa, PDF, Microsoft 365 avanzado y Excel. Sin permiso quedan numeración y firma propia, cola, copia, acerca de, cuenta y conexión/actualización de Microsoft 365.</li><li>Editar firmados: reabrir o editar un albarán firmado. Sin permiso se puede consultar, compartir, descargar el PDF y duplicar para crear otro.</li></ul><p>Los perfiles son una ordenación de la app, no una barrera de seguridad. Lo que protege los datos son los permisos de SharePoint.</p></section>
 
-<footer>TQM Sistemas · Albaranes TQM 1.6.0 · Manual actualizado el 08/12/2026</footer>
+<section id="novedades-170"><h2>Alta, correo y Salir · 1.7.0</h2>
+<h3>Preparar el móvil con un QR</h3><p>En Gestión TQM › Configurar › Técnicos de la app, pulsa <strong>QR móvil</strong> junto al técnico. Escanea con la cámara del móvil, acepta conectar con GestionTQM y pulsa <strong>Entrar con Microsoft</strong> usando el email indicado. Si el técnico no está delante, pulsa <strong>Compartir…</strong> y elige WhatsApp, Telegram, correo o la app que quieras (en ordenadores sin menú de compartir aparecen <strong>Enviar por WhatsApp</strong> y <strong>Enviar por email</strong>). El mensaje lleva el enlace y los pasos. También puedes pulsar <strong>Copiar enlace</strong>. El QR contiene la conexión, sin contraseñas. En modo prueba se muestra «Modo prueba».</p>
+<h3>Enviar el parte a la oficina y al cliente</h3><p>El administrador configura <strong>Envío de partes por email</strong> en Gestión TQM › Configurar › Técnicos de la app: uno o varios emails de oficina separados por comas, el asunto y si se ofrece copia al cliente. <code>{numero}</code> pone el número del albarán y <code>{cliente}</code> el nombre del cliente. El asunto inicial es «Albarán {numero} · {cliente}».</p><p>Sincroniza la app para recibir los cambios. En modo Gestión, los campos de correo y asunto de Datos de la empresa están deshabilitados: se configuran en Gestión. Si allí están vacíos se usa el valor local anterior. Sin conexión se usa la última copia sincronizada.</p><p>Al pulsar <strong>Enviar a la oficina</strong>, se ofrece <strong>Enviar copia al cliente</strong> si está habilitado. Aparece marcada cuando el cliente tiene email; puedes desmarcarla o corregir el email antes de Continuar. Cancelar vuelve al albarán. La oficina va en Para y el cliente en CC; sin oficina puedes enviar solo al cliente. Si no queda ninguna dirección, se avisa del error.</p><p>Si aparece el menú Compartir del móvil, las direcciones se copian juntas: <strong>«Direcciones copiadas: pégalas en Para»</strong>. Si no se pueden copiar, se muestran para hacerlo a mano. Si se abre el correo mediante un enlace, adjunta el PDF descargado. Revisa y envía desde tu aplicación de correo. El total sigue oculto sin permiso de Importes.</p>
+<h3>Listas de clientes y albaranes</h3><p>Clientes y albaranes se ven en filas, una debajo de otra. Los clientes van por letra (A, B, C…) con un botón 📞 para llamar sin abrir la ficha. Los albaranes van por día (Hoy, Ayer, 3 de diciembre…) con número, cliente, fecha, técnico, estado e importe (si tu perfil lo permite). El buscador y los filtros se quedan arriba al bajar.</p><h3>Salir del móvil</h3><p>Pulsa <strong>Salir</strong> en la cabecera; en pantallas estrechas aparece solo el icono. Ajustes › Tu cuenta › Cerrar sesión abre la misma ventana. Si hay albaranes sin subir, verás cuántos quedan. No se borran los datos de las cuentas.</p><ul><li><strong>Salir:</strong> vuelve a la entrada; Microsoft sigue recordando la cuenta.</li><li><strong>Salir y cerrar la sesión de Microsoft:</strong> cierra también la sesión Microsoft y vuelve a la entrada. La contraseña y la verificación que Microsoft solicite dependen de la política de la empresa y del dispositivo. En demo o sin MSAL solo sale de la app.</li><li><strong>Cancelar:</strong> continúa trabajando.</li></ul><p>Los albaranes pendientes se quedan en este móvil. Para subirlos, vuelve a entrar con la misma cuenta.</p>
+<h3>Contraseña y verificación</h3><p>Gestión ofrece <strong>Contraseña</strong> por técnico y guías de contraseña olvidada y verificación en dos pasos. El administrador sigue los enlaces a Microsoft 365 o Entra; Gestión no pide ni guarda contraseñas. La contraseña temporal se entrega en persona o por teléfono, y el técnico elige la suya al entrar.</p></section>
+
+<footer>TQM Sistemas · Albaranes TQM 1.7.0 · Manual actualizado el 08/12/2026</footer>
 </main>
 </div>
 
