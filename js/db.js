@@ -1,3 +1,4 @@
+import { tecnicoCuenta, AVISO_SERIE } from './cuentas.js';
 import { estado, exigirPermiso, marcarCambio, metadatos } from './estado.js';
 import { leerArchivo } from './utilidades.js';
 export const TABLAS=['empresa','clientes','actuaciones','albaranes','ajustesM365','spClientes','spBonos','spAlbaranes','spServicios','spMeta','colaSubida','demoGraph','planes','bonosLocales','tecnicos','modoTrabajo','archivosDemo','borrados'];
@@ -6,9 +7,10 @@ let conexion;
 export const EMPRESA = { id:1,nombre:'TQM Sistemas',cif:'',direccion:'C/ Bartolomé de Urdinso Nº13',cp:'20301',poblacion:'Irún',provincia:'Guipúzcoa',telefono:'+34 604 877 193',email:'info@tqmsistemas.com',web:'www.tqmsistemas.com',logo:'',clausulas:'Responsable: TQM Sistemas. Finalidad: gestión del servicio técnico y facturación. Legitimación: ejecución del contrato. Destinatarios: no se cederán datos a terceros salvo obligación legal. Derechos: acceso, rectificación, supresión y demás derechos en info@tqmsistemas.com.',tecnicoPorDefecto:'',serie:'A',siguienteNumero:1,mostrarImportes:true,mostrarHoras:true,mostrarReferencia:false };
 function peticion(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 function fin(tx){return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Error al guardar los datos.'));tx.onabort=()=>reject(tx.error||new Error('La operación se ha cancelado.'));});}
-export async function iniciarDB(){
+export async function iniciarDB(nombre='albaranes-tqm'){
+  if(conexion)conexion.close();
   if(!indexedDB)throw new Error('Este navegador no permite utilizar IndexedDB.');
-  const req=indexedDB.open('albaranes-tqm',3);
+  const req=indexedDB.open(nombre,3);
   req.onupgradeneeded=()=>{const db=req.result;for(const t of TABLAS.slice(4))if(!db.objectStoreNames.contains(t))db.createObjectStore(t,{keyPath:'id'});if(db.objectStoreNames.contains('empresa'))return;db.createObjectStore('empresa',{keyPath:'id'});db.createObjectStore('clientes',{keyPath:'id',autoIncrement:true});db.createObjectStore('actuaciones',{keyPath:'id',autoIncrement:true});const a=db.createObjectStore('albaranes',{keyPath:'id',autoIncrement:true});a.createIndex('clienteId','clienteId');a.createIndex('numero','numero',{unique:true});};
   req.onblocked=()=>{document.getElementById('contenido').textContent='Cierra otras pestañas de Albaranes TQM para actualizar la base de datos.';};
   conexion=await peticion(req);conexion.onversionchange=()=>{conexion.close();location.reload();};
@@ -28,18 +30,28 @@ async function guardarCategoriasDatos(categorias){exigirPermiso('categoriasTarif
 export async function listar(tabla){const tx=conexion.transaction(tabla);return peticion(tx.objectStore(tabla).getAll());}
 export async function obtener(tabla,id){return peticion(conexion.transaction(tabla).objectStore(tabla).get(['empresa','clientes','actuaciones','albaranes','colaSubida','ajustesM365','spMeta'].includes(tabla)?Number(id):String(id)));}
 export async function guardar(tabla,datos){if(tabla==='albaranes'&&estado.modo==='gestion')return guardarDatos(tabla,datos);return ['empresa','clientes','actuaciones','albaranes','planes','bonosLocales','tecnicos'].includes(tabla)?bloqueoDatos(()=>guardarDatos(tabla,datos)):guardarDatos(tabla,datos);}
-async function guardarDatos(tabla,datos){if(['empresa','clientes','actuaciones','albaranes','planes','bonosLocales','tecnicos'].includes(tabla)){exigirPermiso(tabla,datos);datos=metadatos(datos);marcarCambio();}const tx=conexion.transaction(tabla,'readwrite');const terminado=fin(tx);let id;const r=tx.objectStore(tabla).put(datos);r.onsuccess=()=>{id=r.result;};await terminado;return id;}
+async function guardarDatos(tabla,datos){if(['empresa','clientes','actuaciones','albaranes','planes','bonosLocales','tecnicos'].includes(tabla)){exigirPermiso(tabla,datos);datos=metadatos(datos);marcarCambio();}const tx=conexion.transaction(tabla,'readwrite');const terminado=fin(tx);let id;const r=tx.objectStore(tabla).put(datos);r.onsuccess=()=>{id=r.result;};await terminado;if(tabla==='ajustesM365'){const { conexionCompartida }=await import('./cuentas.js');conexionCompartida(datos);}return id;}
 export async function eliminar(tabla,id){if(tabla==='colaSubida')return eliminarInterno(tabla,id);return bloqueoDatos(()=>tabla==='albaranes'?bloqueoSubida(()=>eliminarInterno(tabla,id)):eliminarInterno(tabla,id));}
 async function eliminarInterno(tabla,id){const previo=await obtener(tabla,id);exigirPermiso(tabla,previo);const tablas=tabla==='clientes'?['clientes','albaranes']:[tabla];const tx=conexion.transaction(tablas,'readwrite');const terminado=fin(tx);let bloqueado=false;if(tabla==='clientes'){const r=tx.objectStore('albaranes').index('clienteId').count(Number(id));r.onsuccess=()=>{if(r.result)bloqueado=true;else tx.objectStore(tabla).delete(['planes','bonosLocales','tecnicos','borrados'].includes(tabla)?String(id):Number(id));};}else tx.objectStore(tabla).delete(['planes','bonosLocales','tecnicos','borrados'].includes(tabla)?String(id):Number(id));await terminado;if(bloqueado)throw new Error('Este cliente tiene albaranes y no se puede eliminar.');if(previo&&['clientes','actuaciones','planes','bonosLocales','tecnicos','albaranes'].includes(tabla))await registrarBorrado(tabla,previo);}
-export async function guardarAlbaran(datos){exigirPermiso('albaranes',datos);if(datos.id)exigirPermiso('albaranes',await obtener('albaranes',datos.id));return bloqueoDatos(()=>bloqueoSubida(async()=>{const id=await guardarAlbaranInterno(metadatos({...datos,...(estado.modo==='carpeta'?{tecnicoId:estado.tecnico.id,tecnico:estado.tecnico.nombre}: {})}));marcarCambio();return id;}));}
+export async function guardarAlbaran(datos){const tecnico=await tecnicoCuenta();if(estado.cuenta&&!datos.id&&estado.modo==='gestion'&&!tecnico)throw new Error(AVISO_SERIE);if(estado.cuenta&&!datos.id)datos={...datos,tecnico:tecnico?.nombre||estado.cuenta.nombre};exigirPermiso('albaranes',datos);if(datos.id)exigirPermiso('albaranes',await obtener('albaranes',datos.id));return bloqueoDatos(()=>bloqueoSubida(async()=>{const id=await guardarAlbaranInterno(metadatos({...datos,...(estado.modo==='carpeta'?{tecnicoId:estado.tecnico.id,tecnico:estado.tecnico.nombre}: {})}));marcarCambio();return id;}));}
 async function guardarAlbaranInterno(datos){
-  const tx=conexion.transaction(['empresa','clientes','spClientes','albaranes','colaSubida','modoTrabajo'],'readwrite');const terminado=fin(tx);let id, fallo;
+  const tx=conexion.transaction(['empresa','clientes','spClientes','albaranes','spAlbaranes','spMeta','colaSubida','modoTrabajo'],'readwrite');const terminado=fin(tx);let id, fallo;
   const clientes=tx.objectStore(datos.spClienteId?'spClientes':'clientes').get(datos.spClienteId?String(datos.spClienteId):Number(datos.clienteId));
   clientes.onsuccess=()=>{if(!clientes.result){fallo=new Error('El cliente ya no existe. Selecciona otro cliente.');tx.abort();return;}
     const documento={...datos,clienteId:datos.spClienteId?null:Number(datos.clienteId),clienteSnapshot:datos.spClienteId?{nombre:clientes.result.Title||'',cif:clientes.result.NIF||'',direccion:clientes.result.Direccion||'',poblacion:clientes.result.Localidad||'',telefono:clientes.result.Telefono||'',email:clientes.result.Email||'',contacto:clientes.result.Contacto||''}:{...clientes.result},modificado:new Date().toISOString()};
     const escribir=()=>{const r=tx.objectStore('albaranes').put(documento);r.onsuccess=()=>{id=r.result;};};
     if(documento.id){const r=tx.objectStore('albaranes').get(documento.id);r.onsuccess=()=>{if(!r.result || r.result.modificado!==documento.modificadoOriginal){fallo=new Error('El albarán ha cambiado en otra pestaña. Vuelve a abrirlo antes de editar.');tx.abort();return;}delete documento.modificadoOriginal;documento.numero=r.result.numero;documento.creado=r.result.creado;documento.estado='pendiente';documento.firma=null;documento.estadoSubida=documento.spAlbaranId?'Pendiente de firma':undefined;tx.objectStore('colaSubida').delete(documento.id);escribir();};}
-    else {const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;documento.firmaTecnico=firmaDeTecnico(e,documento.tecnico);delete documento.modificadoOriginal;const propia=estado.modo==='carpeta'?null:serieDeTecnico(e,documento.tecnico);
+    else {const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;documento.firmaTecnico=firmaDeTecnico(e,documento.tecnico);delete documento.modificadoOriginal;if(estado.cuenta&&estado.modo==='gestion'){
+        const meta=tx.objectStore('spMeta').get(1);meta.onsuccess=()=>{const tecnico=meta.result?.tecnicosApp?.tecnicos?.find(t=>t.email.toLowerCase()===estado.cuenta.email.toLowerCase()&&t.activo);
+          if(!tecnico||!/^[A-Z0-9]{1,12}$/.test(tecnico.serie)){fallo=new Error(AVISO_SERIE);tx.abort();return;}
+          documento.tecnico=tecnico.nombre;documento.firmaTecnico=e.firmaTecnico||'';
+          const locales=tx.objectStore('albaranes').getAll();locales.onsuccess=()=>{const remotos=tx.objectStore('spAlbaranes').getAll();remotos.onsuccess=()=>{
+            const prefijo=tecnico.serie+'-'+documento.fecha.slice(0,4)+'-',numeros=[...locales.result.map(a=>a.numero),...remotos.result.map(a=>a.Title)];
+            const maximo=numeros.filter(n=>String(n||'').startsWith(prefijo)).reduce((m,n)=>Math.max(m,Number(String(n).slice(prefijo.length))||0),0);
+            const n=Math.max(maximo+1,Number(e.contadores?.[prefijo])||1);e.contadores={...(e.contadores||{}),[prefijo]:n+1};if(e.serie===tecnico.serie)e.siguienteNumero=Math.max(e.siguienteNumero,n+1);tx.objectStore('empresa').put(e);documento.numero=prefijo+String(n).padStart(4,'0');documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';escribir();
+          };};};return;
+      }
+      const propia=estado.modo==='carpeta'||estado.cuenta?null:serieDeTecnico(e,documento.tecnico);
       if(propia&&propia!==e.serie){
         // Técnico con serie propia (Ajustes › Numeración, técnicos y firma): contador propio de esa serie, sin mezclarse con los demás.
         const todos=tx.objectStore('albaranes').getAll();todos.onsuccess=()=>{const maximo=todos.result.filter(a=>String(a.numero||'').startsWith(propia+'-')).reduce((m,a)=>Math.max(m,Number(String(a.numero).split('-').slice(-1)[0])||0),0);
@@ -85,7 +97,7 @@ export function validarCopia(d){
   return d;
 }
 export async function restaurar(datos){return bloqueoDatos(()=>restaurarDatos(datos));}
-async function restaurarDatos(datos){validarCopia(datos);const tx=conexion.transaction(TABLAS,'readwrite');const terminado=fin(tx);for(const t of TABLAS){const s=tx.objectStore(t);s.clear();(datos[t]||[]).forEach(r=>s.put(r));}await terminado;await migrarCategorias();await migrarIdentidades();}
+async function restaurarDatos(datos){validarCopia(datos);const tx=conexion.transaction(TABLAS,'readwrite');const terminado=fin(tx);for(const t of TABLAS){const s=tx.objectStore(t);s.clear();(datos[t]||[]).forEach(r=>s.put(r));}await terminado;await migrarCategorias();await migrarIdentidades();const c=await obtener('ajustesM365',1);if(c){const { conexionCompartida }=await import('./cuentas.js');conexionCompartida(c);}}
 export async function importarClientes(clientes){return bloqueoDatos(()=>importarClientesDatos(clientes));}
 async function importarClientesDatos(clientes){exigirPermiso('clientes');clientes=clientes.map(metadatos);marcarCambio();const tx=conexion.transaction('clientes','readwrite');const terminado=fin(tx);clientes.forEach(c=>tx.objectStore('clientes').add(c));await terminado;}
 export async function importarTarifas(tarifas){return bloqueoDatos(()=>importarTarifasDatos(tarifas));}
@@ -122,4 +134,4 @@ export function serieDeTecnico(empresa,nombre){nombre=String(nombre||'').trim();
 // Firma del técnico para un albarán nuevo. En carpeta compartida, la de quien ha iniciado sesión.
 // En los demás modos, la guardada con su nombre; la firma única antigua solo vale para el técnico por defecto
 // mientras no se hayan guardado firmas por nombre.
-export function firmaDeTecnico(e,tecnico){if(estado.modo==='carpeta')return e.firmaTecnico||'';const nombre=String(tecnico||'').trim(),firmas=e.firmasTecnicos||{};if(Object.keys(firmas).length)return firmas[nombre]||'';return nombre&&nombre===String(e.tecnicoPorDefecto||'').trim()?(e.firmaTecnico||''):'';}
+export function firmaDeTecnico(e,tecnico){if(estado.cuenta||estado.modo==='carpeta')return e.firmaTecnico||'';const nombre=String(tecnico||'').trim(),firmas=e.firmasTecnicos||{};if(Object.keys(firmas).length)return firmas[nombre]||'';return nombre&&nombre===String(e.tecnicoPorDefecto||'').trim()?(e.firmaTecnico||''):'';}

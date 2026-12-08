@@ -1,11 +1,27 @@
-# Albaranes TQM · v1.4.0
+# Albaranes TQM · v1.5.0
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
 
+## Entrada y datos por cuenta (1.5.0)
+
+Al abrir por primera vez aparece la entrada con el logotipo TQM y dos opciones: **Entrar con Microsoft** o **Usar sin cuenta**. La elección se recuerda en el móvil. Si faltan los identificadores de Microsoft, la entrada explica cómo recibir el enlace del administrador; también puedes entrar sin cuenta y configurarlos en Ajustes › Microsoft 365. No se guardan contraseñas ni tokens fuera de la caché que gestiona MSAL.
+
+En **Ajustes › Tu cuenta** puedes cerrar sesión y volver a la entrada. Los albaranes y firmas permanecen en el móvil: volver a entrar con esa cuenta los recupera. Cada cuenta tiene su propia base IndexedDB; la primera elección (con o sin cuenta) hereda `albaranes-tqm` y conserva los datos anteriores. Las siguientes usan `albaranes-tqm-c-<hash>`; el espacio sin cuenta usa `albaranes-tqm-sin-cuenta` si la base principal pertenece a otra cuenta. No se borran ni se mezclan bases. La separación es local a este navegador; no transfiere automáticamente datos a otro móvil.
+
+El registro `tqm-cuentas` de localStorage contiene únicamente la identidad, el nombre de la base y la elección actual. `tqm-conexion` contiene una copia de la configuración compartida de Microsoft (identificadores y modo demostración, sin nombre del técnico, carpeta personal ni credenciales) para iniciar MSAL antes de abrir la base de la cuenta. Las bases nuevas heredan empresa, opciones PDF, planes y tarifas, además del modo (un espacio nuevo sin cuenta empieza en Solo este dispositivo); no heredan clientes, albaranes, firmas ni contadores.
+
+En **Conectada a Gestión TQM**, la oficina da de alta cada cuenta desde **Configurar › Técnicos de la app**: nombre, email, serie única y estado. Se guarda como `TecnicosApp` en Ajustes, sin listas ni columnas nuevas. Al sincronizar la app recibe su nombre y serie; el técnico del albarán queda fijo y Ajustes solo muestra su firma. Una cuenta sin alta activa puede ver, corregir y enviar sus documentos anteriores, pero no crear nuevos. Sin cobertura se conserva la última asignación sincronizada. En **Solo este dispositivo**, una cuenta usa su nombre y la serie de Numeración; sin cuenta continúa el desplegable manual. En carpeta compartida se identifica la cuenta por el email del archivo común.
+
+La numeración de Gestión toma el máximo local y sincronizado de su serie y año y conserva un contador para no reutilizar números aunque se elimine un documento local. El índice local `numero` sigue siendo único. **Usa una serie en un solo móvil a la vez:** dos móviles de la misma cuenta creando documentos sin conexión no pueden coordinarse ni garantizar una numeración global única con esta arquitectura. Sincroniza antes de trasladar el trabajo a otro dispositivo.
+
+Para probar sin datos reales, activa la demostración, vuelve a la entrada y pulsa Entrar con Microsoft: cuenta `demo@ejemplo.invalid`, nombre **Técnico de demostración**, serie **DM** en Gestión. El primer documento de 2026 será `DM-2026-0001` si no hay documentos previos de esa serie.
+
+Pruebas de lógica sin red: `node --test tmp/pruebas/cuentas.test.cjs` (registro, separación, copia inicial, serie, firma, bajas y campos de subida). Los escenarios visuales y el login Microsoft real requieren comprobación en navegador.
+
 ## Tres modos de trabajo (versión 1.4.0)
 
-La primera apertura muestra un asistente en **Ajustes › Modo de trabajo**. El modo inicial es **Solo este dispositivo**. Cambiar de modo o de carpeta pide confirmación y conserva los datos locales. La cabecera indica el modo y el estado de conexión, cambios pendientes o minutos desde la sincronización. Esta versión se ha preparado y probado localmente; este encargo no publica la web.
+Después de elegir cómo entrar, el primer uso de la base principal muestra un asistente en **Ajustes › Modo de trabajo**. El modo inicial es **Solo este dispositivo**. Cambiar de modo o de carpeta pide confirmación y conserva los datos locales. La cabecera indica el modo y el estado de conexión, cambios pendientes o minutos desde la sincronización. Esta versión se ha preparado y probado localmente; este encargo no publica la web.
 
 | Modo | Origen de clientes y cobro | Destino de los albaranes |
 | --- | --- | --- |

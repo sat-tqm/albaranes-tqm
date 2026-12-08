@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manual · Albaranes TQM 1.4.0</title>
+<title>Manual · Albaranes TQM 1.5.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Krub:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -48,12 +48,12 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
   <img src="assets/img/logo-tqm.svg" alt="TQM Sistemas">
   <div>
     <h1>Manual de Albaranes TQM</h1>
-    <p>Versión 1.4.0 · diciembre de 2026 · Para técnicos, administradores y mantenimiento</p>
+    <p>Versión 1.5.0 · diciembre de 2026 · Para técnicos, administradores y mantenimiento</p>
   </div>
 </header>
 
 <div class="contenedor">
-<nav aria-label="Índice">
+<nav aria-label="Índice"><p><a href="#cuenta">Entrada y cuenta del técnico</a></p>
   <strong>Para usar la app</strong>
   <ol>
     <li><a href="#que-es">Qué es</a></li>
@@ -87,6 +87,15 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
 </nav>
 
 <main>
+<section id="cuenta"><h2>Entrada, cuenta y serie del técnico</h2>
+<p>Al abrir por primera vez verás <b>Entrar con Microsoft</b> y <b>Usar sin cuenta</b>. El móvil recuerda tu elección. Si Microsoft todavía no está configurado, abre el enlace que te envíe el administrador o entra sin cuenta y abre Ajustes › Microsoft 365.</p>
+<p>En <b>Ajustes › Tu cuenta</b> puedes cerrar sesión. Tus albaranes y tu firma se quedan guardados en el móvil y vuelven al entrar con esa cuenta. Otra cuenta o el modo sin cuenta tienen su propio espacio. La primera opción elegida conserva los datos que ya había en la app; las siguientes empiezan sin albaranes, clientes ni firmas.</p>
+<p>En <b>Conectada a Gestión TQM</b>, la oficina asigna tu nombre y serie desde <b>Configurar › Técnicos de la app</b>. Sincroniza la app para recibirlos. El técnico del albarán queda fijo y solo aparece tu firma en Ajustes. Los números salen como <b>DM-2026-0001</b>. Si tu cuenta no tiene una asignación activa, podrás consultar y enviar documentos anteriores, pero deberás pedir el alta para crear otros nuevos.</p>
+<p>Sin cobertura puedes trabajar con la última asignación sincronizada. Si Microsoft vuelve a pedir la entrada, tus documentos siguen guardados. En <b>Solo este dispositivo</b>, una cuenta utiliza su nombre y la serie de Numeración; sin cuenta eliges el técnico con el desplegable habitual.</p>
+<div class="nota">Usa tu serie en un solo móvil a la vez. Dos móviles sin cobertura no pueden coordinar la numeración. Antes de cambiar de móvil, sincroniza los documentos.</div>
+<p>En demostración, Entrar con Microsoft simula la cuenta <b>Técnico de demostración</b> con serie <b>DM</b>, sin conectar con datos reales.</p>
+</section>
+
 
 <section id="que-es">
   <p class="eyebrow">1 · Introducción</p>
@@ -115,7 +124,7 @@ footer{text-align:center;color:var(--gris);font-size:.8rem;padding:10px 0 40px}
 <section id="modos">
   <p class="eyebrow">3 · Elegir cómo trabajar</p>
   <h2>Los tres modos de trabajo</h2>
-  <p>Se elige en <span class="btn">Ajustes › Modo de trabajo</span>. La primera vez sale un asistente. La cabecera de la app siempre dice en qué modo estás y si hay cambios pendientes.</p>
+  <p>Se elige en <span class="btn">Ajustes › Modo de trabajo</span>. La primera vez sale un asistente. Dentro de la app, la cabecera dice en qué modo estás y si hay cambios pendientes.</p>
   <div class="modos">
     <div class="modo"><h4>1 · Solo este dispositivo</h4><p>Un técnico, todo en su móvil. No hace falta cuenta de nada. Es el modo de inicio.</p></div>
     <div class="modo"><h4>2 · Carpeta compartida</h4><p>Varios técnicos comparten una carpeta de OneDrive. Cada uno con su usuario, su serie y su correo. Sin web.</p></div>
@@ -285,7 +294,7 @@ Mantenimiento informático (h);MANT-H;45,00;21;h;Actuaciones</pre>
     <li>En <span class="btn">Ajustes › Microsoft 365 › Avanzado</span>, pega los datos de la conexión: clientId, tenantId, siteId y los identificadores de las listas. También puedes abrir el <strong>enlace de configuración</strong> que te pase el administrador, que los rellena solo.</li>
     <li><span class="btn">Conectar con Microsoft 365</span> y entra con tu cuenta de TQM.</li>
     <li>Elige el modo «Conectada a Gestión TQM» y pulsa <span class="btn">Actualizar desde Gestión TQM</span>.</li>
-    <li>Revisa tu nombre de técnico y tu serie.</li>
+    <li>La oficina debe dar de alta tu cuenta en Gestión TQM › Configurar › Técnicos de la app. Sincroniza y revisa el nombre y la serie que te han asignado.</li>
     <li>Cuando quieras que los firmados se suban, activa <span class="btn">Subir mis albaranes firmados a Gestión TQM</span>. Viene desactivado.</li>
   </ol>
   <ul>
@@ -443,7 +452,7 @@ Mantenimiento informático (h);MANT-H;45,00;21;h;Actuaciones</pre>
   </ol>
 </section>
 
-<footer>TQM Sistemas · Albaranes TQM 1.4.0 · Manual actualizado el 07/12/2026</footer>
+<footer>TQM Sistemas · Albaranes TQM 1.5.0 · Manual actualizado el 07/12/2026</footer>
 </main>
 </div>
 </body>

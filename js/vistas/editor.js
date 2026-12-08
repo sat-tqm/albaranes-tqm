@@ -1,3 +1,4 @@
+import { tecnicoCuenta, AVISO_SERIE } from '../cuentas.js';
 import { estado } from '../estado.js';
 import { config } from '../m365.js';
 import { controlCliente, tarjetaHoras, propuestaHoras, avisoHoras, saldoBono, calcularCobro, resumenCobro } from '../horas.js';
@@ -8,9 +9,11 @@ export async function editor(el,parametro){
   const [empresa,tarifas,agenda]=await Promise.all([obtener('empresa',1),listar('actuaciones'),Promise.all([listar('clientes'),(estado.modo==='gestion'?listar('spClientes'):Promise.resolve([]))]).then(([locales,sp])=>locales.concat(sp.map(c=>({id:'sp-'+c.id,nombre:c.Title||'',cif:c.NIF||'',sp:true}))))]);
   const duplicado=parametro?.startsWith('duplicar-');const clienteInicial=parametro?.startsWith('cliente-');const spInicial=parametro?.startsWith('sp-');const id=parametro&&!clienteInicial&&!spInicial?Number(parametro.replace('duplicar-','')):null;
   let original=id?await obtener('albaranes',id):null;if(original?.soloLectura)throw new Error('Albarán de otro técnico: solo lectura.');if(id&&!original)throw new Error('No se encuentra el albarán.');
+  const identidad=await tecnicoCuenta();if(estado.cuenta&&estado.modo==='gestion'&&(!original||duplicado)&&!identidad){el.innerHTML=`<h1>Nuevo albarán</h1><p class="nota">${AVISO_SERIE}</p><a class="btn" href="#albaranes">Ver mis albaranes</a>`;return;}
   if(original?.estado==='firmado'&&!duplicado&&!confirm('Este albarán está firmado. Si guardas cambios se borrará la firma y pasará a pendiente. ¿Continuar con la edición?')){location.hash=`detalle/${id}`;return;}
   const a=original?{...original}: {fecha:hoy(),horaInicio:'',horaFin:'',tecnico:empresa.tecnicoPorDefecto,trabajoRealizado:'',observaciones:'',clienteId:spInicial?parametro:clienteInicial?Number(parametro.replace('cliente-','')):''};
   if(duplicado){delete a.id;delete a.uid;delete a.soloLectura;delete a.spAlbaranId;delete a.subidoEn;delete a.estadoSubida;delete a.pdfSharePointUrl;delete a.pdfOneDriveUrl;delete a.enviadoOficina;delete a.horasRestantesBono;a.horasComputar=0;a.fecha=hoy();a.horaInicio='';a.horaFin='';a.firma=null;a.estado='pendiente';}
+  if(estado.cuenta&&(!original||duplicado))a.tecnico=identidad?.nombre||estado.cuenta.nombre;
   const categorias=empresa.categoriasTarifa||[],uso=t=>categorias.find(c=>String(c.id)===String(t.categoriaId))?.uso,activas=tarifas.filter(t=>t.activa);
   let lineas=structuredCloneSeguro(a.lineas||[]).filter(l=>!l.auto).map(l=>({...l,precio:l.precioSinCargo??l.precio})),fotos=structuredCloneSeguro(a.fotos||[]),ocupado=false,cerrado=false,modificado=false,limpiarModal;
   const tecnicosElegibles=await listaTecnicos(empresa);
@@ -103,7 +106,7 @@ function albaranCompacto(el){
 // en los demás modos, la lista «Nombre; SERIE» de Ajustes › Numeración, técnicos y firma (uno por línea) y el técnico por defecto.
 async function listaTecnicos(empresa){
   // En carpeta compartida el albarán es siempre de quien ha iniciado sesión (numera con su serie): no se elige.
-  if(estado.modo==='carpeta')return null;
+  if(estado.cuenta||estado.modo==='carpeta')return null;
   const nombres=leerTecnicos(empresa.listaTecnicos).map(t=>t.nombre);
   return [...new Set([empresa.tecnicoPorDefecto,...nombres].map(n=>String(n||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
 }
@@ -111,7 +114,7 @@ function selectorTecnico(nombres,actual,bloqueado=false){
   actual=String(actual||'').trim();
   // Un albarán ya numerado conserva su técnico: su número lleva la serie y su PDF la firma de ese técnico.
   if(bloqueado&&nombres!==null)return `<label class="campo">Técnico<select disabled aria-describedby="tecnico-fijo"><option>${escapar(actual||'Sin técnico')}</option></select><small id="tecnico-fijo" class="muted">No se cambia en un albarán ya numerado. Para otro técnico, usa «Duplicar».</small></label>`;
-  if(nombres===null)return `<label class="campo">Técnico<input value="${escapar(estado.tecnico?.nombre||actual)}" readonly aria-readonly="true"></label>`;
+  if(nombres===null)return `<label class="campo">Técnico<input value="${escapar(actual||estado.tecnico?.nombre)}" readonly aria-readonly="true"></label>`;
   if(!nombres.length)return campo('tecnico','Técnico',actual);
   // Un albarán antiguo puede llevar un técnico que ya no está en la lista: se conserva.
   const todos=actual&&!nombres.includes(actual)?[actual,...nombres]:nombres;
