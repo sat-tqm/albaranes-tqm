@@ -126,7 +126,10 @@ export async function guardarTarifaGestion(t){if(estado.modo!=='gestion')throw n
   await sincronizar();return id;}
 // 1.8.14: enviar el albarán por correo directamente desde la cuenta de Microsoft 365 (Mail.Send), sin abrir otra aplicación.
 const AMBITO_CORREO=['https://graph.microsoft.com/Mail.Send'];
-export async function puedeEnviarCorreo(){if(estado.modo!=='gestion')return false;const c=await config();if(c.demo)return true;if(!cuenta())return false;try{await token(AMBITO_CORREO);return true;}catch{return false;}}
+// 1.8.17: interruptor de cada dispositivo. Apagado, el correo se prepara en la aplicación que elija el técnico aunque el permiso siga concedido.
+export function correoDirectoElegido(){try{return localStorage.getItem('tqm-correo-directo')!=='0';}catch{return true;}}
+export function elegirCorreoDirecto(si){try{localStorage.setItem('tqm-correo-directo',si?'1':'0');}catch{}}
+export async function puedeEnviarCorreo({soloPermiso=false}={}){if(estado.modo!=='gestion')return false;if(!soloPermiso&&!correoDirectoElegido())return false;const c=await config();if(c.demo)return true;if(!cuenta())return false;try{await token(AMBITO_CORREO);return true;}catch{return false;}}
 export async function permitirCorreo(){const c=await config();if(c.demo){aviso('En la demostración el correo ya está permitido.');return;}if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');const activa=msalApp.getAllAccounts().find(a=>a.homeAccountId===cuenta().homeAccountId);if(!activa)throw new Error('Vuelve a entrar con Microsoft.');await msalApp.acquireTokenRedirect({scopes:AMBITO_CORREO,account:activa,state:location.hash});}
 const base64=archivo=>new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>mal(r.error);r.readAsDataURL(archivo);});
 export async function enviarCorreoM365({para,cc,asunto,cuerpo,archivo}){const direcciones=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean).map(address=>({emailAddress:{address}}));
