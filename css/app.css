@@ -84,3 +84,20 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .fila-llamar{flex:0 0 auto;width:44px;height:44px;margin-right:10px;border-radius:50%;display:grid;place-items:center;background:#e6f4eb;font-size:1.1rem}
 .servicios-cliente{margin:0 0 14px;padding-left:20px}.servicios-cliente li{margin:4px 0}
 .version-app{font-size:.68rem;color:#5d7081;white-space:nowrap}
+/* 1.8.0 · Filas de una línea con nombre grande y etiquetas de servicio de color (misma paleta que Gestión TQM) */
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.filtro-servicios{display:flex;gap:8px;overflow-x:auto;padding:10px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.filtro-servicios::-webkit-scrollbar{display:none}
+.boton-servicio{flex:0 0 auto;min-height:40px;padding:6px 14px;border-radius:40px;border:2px solid transparent;background:var(--fondo,#eef1f5);color:var(--texto);font-weight:700;font-size:.85rem;white-space:nowrap}
+.boton-servicio small{opacity:.75;font-weight:600}.boton-servicio[aria-pressed=true]{background:var(--texto);border-color:var(--texto);color:white}
+.boton-servicio{--texto:#244361}
+.encabezado-compacto{margin:14px 0 6px;align-items:flex-end;flex-wrap:wrap}.encabezado-compacto h1{font-size:1.4rem;margin:0}.encabezado-compacto .acciones{margin:0}
+.chip-servicio{display:inline-block;padding:4px 9px;border-radius:20px;font-size:.72rem;font-weight:700;white-space:nowrap;line-height:1.2}.chip-mas{background:#eef1f5;color:#4a5568}
+.fila-nombre{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-size:1.12rem;color:var(--color-text)}
+.fila-chips{display:flex;gap:5px;flex:0 0 auto;max-width:55%;overflow:hidden}
+.fila-cliente .fila-enlace{gap:10px}
+.fila-numero{flex:0 0 auto;color:#5d7081;font-size:.75rem;white-space:nowrap}.fila-aviso{flex:0 0 auto;font-size:.9rem}
+.fila-importe{flex:0 0 auto;color:var(--color-text);font-size:.88rem;white-space:nowrap}
+@media(max-width:420px){.fila-numero{display:none}}
+.fila-tarifa{min-height:52px;gap:10px}.fila-tarifa .fila-tarifa-precio small{display:inline}
+.encabezado-compacto{display:flex;justify-content:space-between;gap:8px}.encabezado-compacto .acciones{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.encabezado-compacto .acciones .btn{width:auto;min-height:38px;padding:6px 12px;font-size:.8rem}
+.encabezado-compacto .acciones{width:100%;flex-wrap:nowrap}.encabezado-compacto .acciones .btn{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

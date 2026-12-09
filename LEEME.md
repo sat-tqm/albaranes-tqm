@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.7.0
+# Albaranes TQM · v1.8.0
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -332,3 +332,10 @@ Gestión incluye **Contraseña** por técnico y las guías **Contraseña olvidad
 **Listas en filas.** Clientes: una fila por cliente, separadores por letra sin acentos («#» para números), botón 📞 (`tel:`) y ›; buscador y «Actualizar desde Gestión TQM» fijos arriba. Albaranes: una fila por albarán (número, cliente, fecha, técnico, estado, importe si hay permiso, enviado o error de subida), separadores Hoy / Ayer / fecha; buscador y filtros fijos arriba. Sin rejilla, tampoco en escritorio.
 
 Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `js/dialogos.js` y `js/instalar.js` se incluyen en la caché 1.7.0 del service worker. Antes de usar en producción queda la comprobación en un móvil real del menú Compartir, el correo y el cierre Microsoft.
+
+## Novedades 1.8.0: listas de una línea y servicios de color
+
+- **Clientes:** arriba el buscador y, debajo, un botón por servicio (TPV, Balanza, Básico, Estándar, Bono y los demás tipos de Gestión, menos Microsoft 365, Backup y Sophos). Se pueden marcar varios a la vez: salen los clientes que tengan cualquiera de ellos.
+- Cada cliente ocupa una línea: nombre grande y sus servicios como etiquetas de color (dos y «+N»). Los colores son los mismos en Gestión TQM.
+- **Albaranes y Tarifas:** también en una línea, con el nombre grande; el número, la referencia y el IVA se ven al mantener pulsado.
+- Los tipos de servicio se leen de la lista TiposServicio de Gestión al actualizar (`js/servicios.js`). Pruebas: `pruebas/servicios-1.8.test.cjs`.

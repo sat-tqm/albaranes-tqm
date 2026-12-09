@@ -94,9 +94,11 @@ export function leerTecnicosApp(ajustes){
 }
 export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');const c=await config();if(c.demo)await prepararDemo();const columnas={};for(const n of ['Clientes','Bonos','Albaranes','Servicios','Ajustes']){columnas[n]=(await paginas(lista(c,n)+'/columns')).flatMap(x=>x.lookup?[x.name,x.name+'LookupId']:[x.name]) /* Graph llama «Servicio» a la columna de búsqueda; su valor se escribe como «ServicioLookupId». */;}
   const datos={};for(const n of ['Clientes','Bonos','Albaranes','Servicios','Ajustes'])datos[n]=(await paginas(lista(c,n)+'/items?expand=fields')).map(x=>({...x.fields,id:String(x.id)}));
+  // Tipos de servicio (TPV, Balanza…) para las etiquetas de color: la lista se lee por su nombre; si falla, la app los deduce.
+  let tiposServicio={};try{tiposServicio=Object.fromEntries((await paginas(`/sites/${enc(c.siteId)}/lists/TiposServicio/items?expand=fields`)).filter(x=>x.fields?.Activo!==false).map(x=>[String(x.id),String(x.fields?.Title||'')]));}catch{tiposServicio={};}
   const precio=Number(datos.Ajustes.find(a=>a.Title==='PrecioHora')?.Valor)||45;
   if(await config()!==c)throw new Error('La configuración cambió durante la actualización. Vuelve a actualizar.');
-  await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:datos.Bonos,spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes)}]});
+  await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:datos.Bonos,spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
   window.dispatchEvent(new Event('gestion-actualizada'));aviso('Datos de Gestión TQM actualizados.');
 }
 // forzar: lo pide el técnico con el botón Sincronizar; trae siempre los datos de Gestión (serie, clientes…) y muestra el error en vez de solo avisar.
@@ -139,6 +141,10 @@ export async function prepararDemo(){
   const c=await config();if(!c.demo)return;for(const n of Object.keys(c.listas))c.listas[n]=n;c.siteId='demo';const fecha=hoy();let d=await obtener('demoGraph','datos');
   if(!d)d={id:'datos',Clientes:[{id:'1',Title:'Taller Ejemplo',NIF:'DEMO-1',Activo:true},{id:'2',Title:'Comercio Ejemplo',Activo:true},{id:'3',Title:'Oficina Ejemplo',Activo:true}],Bonos:[{id:'1',Title:'Bono 12 horas',ClienteLookupId:'1',HorasContratadas:12,FechaCompra:fecha,Estado:'Activo'}],Servicios:[],Albaranes:[],Ajustes:[{id:'1',Title:'PrecioHora',Valor:'45'}],carpetas:[{id:'root',name:'OneDrive de ejemplo',folder:{}}]};
   if(!d.Ajustes.some(a=>a.Title==='TecnicosApp')){d.Ajustes.push({id:String(Math.max(0,...d.Ajustes.map(a=>Number(a.id)||0))+1),Title:'TecnicosApp',Valor:JSON.stringify({version:1,tecnicos:[{email:CUENTA_DEMO.username,nombre:CUENTA_DEMO.name,serie:'DM',activo:true}]})});await guardar('demoGraph',d);}
+  // Demostración: tipos de servicio y algún TPV / Balanza para ver las etiquetas de color.
+  if(!d.TiposServicio){d.TiposServicio=[{id:'10',Title:'Sistemas'},{id:'11',Title:'TPV'},{id:'12',Title:'Balanza'},{id:'13',Title:'Microsoft 365'},{id:'14',Title:'Control de presencia'}];
+    for(const [cliente,tipo,titulo] of [['2','11','TPV mostrador'],['3','12','Balanza Dibal'],['3','13','Microsoft 365 Business']]){const id=String(Math.max(0,...d.Servicios.map(s=>Number(s.id)||0))+1);d.Servicios.push({id,Title:titulo,ClienteLookupId:cliente,Estado:'Activo',TipoServicioLookupId:tipo});}
+    await guardar('demoGraph',d);}
   if(d.Ajustes.some(a=>a.Title==='ReglasCobro'))return;
   const planes={'101':{tipoId:'10',tipo:'Sistemas',plan:'Estándar',bono:false,horas:1,salidas:1,periodo:'Mensual',precioHora:35,precioSalida:10},'102':{tipoId:'10',tipo:'Sistemas',plan:'Básico',bono:false,horas:0,salidas:0,periodo:'Mensual',precioHora:40,precioSalida:12},'103':{tipoId:'10',tipo:'Sistemas',plan:'Bono de horas',bono:true,horas:null,salidas:null,periodo:'Mensual',precioHora:null,precioSalida:10}};
   d.Ajustes.push({id:String(Math.max(0,...d.Ajustes.map(a=>Number(a.id)||0))+1),Title:'ReglasCobro',Valor:JSON.stringify({version:1,planes})});
