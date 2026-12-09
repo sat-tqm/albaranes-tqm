@@ -48,8 +48,10 @@ function prepararActualizaciones(registro){
     avisar(()=>aplicar(trabajador));};
   if(registro.waiting)ofrecer(registro.waiting);
   registro.addEventListener('updatefound',()=>{const nuevo=registro.installing;nuevo?.addEventListener('statechange',()=>{if(nuevo.state==='installed'&&navigator.serviceWorker.controller)ofrecer(nuevo);});});
-  // Busca versiones nuevas al abrir y cada vez que se vuelve a la app.
-  const buscar=()=>registro.update().catch(()=>{});buscar();
+  // Busca versiones nuevas al abrir, al volver a la app, al recuperar la conexión y cada 5 minutos con la app abierta (1.8.5).
+  let ultima=0;const buscar=()=>{if(Date.now()-ultima<20000)return;ultima=Date.now();registro.update().catch(()=>{});};buscar();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')buscar();});
+  for(const ev of ['focus','pageshow','online'])window.addEventListener(ev,buscar);
+  setInterval(()=>{if(document.visibilityState==='visible')buscar();},5*60*1000);
 }
 arrancar();

@@ -1,6 +1,7 @@
 import { permisosCuenta, exigirPermisoCuenta, tecnicoCuenta, AVISO_SERIE } from './cuentas.js';
 import { estado, exigirPermiso, marcarCambio, metadatos } from './estado.js';
 import { leerArchivo } from './utilidades.js';
+import { TARIFAS_WEB } from './servicios.js';
 export const TABLAS=['empresa','clientes','actuaciones','albaranes','ajustesM365','spClientes','spBonos','spAlbaranes','spServicios','spMeta','colaSubida','demoGraph','planes','bonosLocales','tecnicos','modoTrabajo','archivosDemo','borrados','colaClientes'];
 const LOCALES=TABLAS.slice(0,4);
 let conexion;
@@ -24,7 +25,7 @@ export async function iniciarDB(nombre='albaranes-tqm'){
     // Otra pestaña puede haber inicializado la base mientras se cargaba el logo.
     const consulta=tx.objectStore('empresa').get(1);consulta.onsuccess=()=>{if(consulta.result)return;tx.objectStore('empresa').put({...EMPRESA,logo});['Mantenimiento informático','Instalación','Reparación','Desplazamiento','Configuración de red','Instalación CCTV','Revisión TPV'].forEach((nombre,i)=>tx.objectStore('actuaciones').add({nombre,referencia:'',precio:0,iva:21,unidad:[3,6].includes(i)?'ud':'h',activa:true}));};await terminado;
   }
-  await migrarCategorias();await migrarIdentidades();
+  await migrarCategorias();await migrarIdentidades();await migrarDesplazamientosWeb();
 }
 export const CATEGORIAS_BASE=[{id:'actuaciones',nombre:'Actuaciones',uso:'manoObra',orden:0},{id:'desplazamientos',nombre:'Desplazamientos',uso:'desplazamiento',orden:1},{id:'materiales',nombre:'Materiales',uso:'otros',orden:2}];
 // La migración comparte transacción para que otra pestaña no vea tarifas sin categoría.
@@ -113,6 +114,14 @@ export async function reemplazarTablas(datos){const tx=conexion.transaction(Obje
 export async function bloqueoSubida(accion){return navigator.locks?navigator.locks.request('tqm-cola-subida',accion):accion();}
 
 // Conserva las claves numéricas y todas sus referencias existentes.
+// 1.8.5: una sola vez por dispositivo, añade a «Desplazamientos» los de la web de servicios (por zona y por km).
+// No toca los que ya existan con el mismo nombre ni vuelve a crear los que se borren después.
+export async function migrarDesplazamientosWeb(){const tx=conexion.transaction(['empresa','actuaciones'],'readwrite'),terminado=fin(tx);const nom=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
+  const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;if(!e||e.desplazamientosWeb)return;const todas=tx.objectStore('actuaciones').getAll();todas.onsuccess=()=>{
+    const cats=Array.isArray(e.categoriasTarifa)?e.categoriasTarifa:[],cat=cats.find(c=>c.id==='desplazamientos')||cats.find(c=>c.uso==='desplazamiento');if(!cat)return;
+    for(const t of TARIFAS_WEB.filter(t=>t.categoriaId==='desplazamientos'))if(!todas.result.some(x=>nom(x.nombre)===nom(t.nombre)))tx.objectStore('actuaciones').add({referencia:'',iva:21,activa:true,...t,categoriaId:cat.id});
+    tx.objectStore('empresa').put({...e,desplazamientosWeb:true});};};
+  await terminado;}
 export async function migrarIdentidades(){
   const tablas=['empresa','clientes','actuaciones','albaranes','planes','bonosLocales','tecnicos'];
   const tx=conexion.transaction(tablas,'readwrite'),terminado=fin(tx);

@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.8.4
+# Albaranes TQM · v1.8.5
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -349,6 +349,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - **Fotos:** dos botones: «📷 Hacer foto» abre la cámara y «📎 Elegir archivo» la galería o los archivos.
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
+
+## Novedades 1.8.5
+
+- **Desplazamientos de la web cargados solos:** al abrir la app, una sola vez por dispositivo, se añaden a «Desplazamientos» los de Bidasoa, Donostialdea, Goierri, Eibar y otras zonas (por km), con su precio con contrato. No cambia los que ya existan con el mismo nombre ni vuelve a crear los que se borren.
+- **Aviso de versión nueva con la app abierta:** además de al abrirla, la app busca actualizaciones al volver a ella, al recuperar la conexión y cada 5 minutos. Si hay una, sale el aviso «Hay una versión nueva de la app» con el botón «Actualizar».
 
 ## Novedades 1.8.4
 
