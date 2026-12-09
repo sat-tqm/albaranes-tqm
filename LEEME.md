@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.18
+
+- Firma del cliente opcional: firma y nombre van juntos (con firma hay que poner el nombre y con nombre o DNI hay que firmar). Sin ninguno, la app pide confirmación y el albarán y el PDF indican «Sin firma del cliente».
+
 ## Novedades 1.8.17
 
 - Ajustes › Microsoft 365: interruptor «Enviar el correo directamente desde Microsoft 365». Apagado, al enviar se elige la aplicación de correo; se guarda en cada dispositivo y el permiso de Microsoft no se toca.
