@@ -3,7 +3,7 @@ import { AVISO_PERMISO } from '../permisos.js';
 import { ventanasEnPagina } from '../ventanas.js';
 import { estado } from '../estado.js';
 import { planCliente } from './cliente-plan.js';
-import { etiquetasCliente, botonesServicio, colorServicio, chipServicio } from '../servicios.js';
+import { etiquetasCliente, botonesServicio, colorServicio, chipServicio, ZONAS } from '../servicios.js';
 import { sincronizar, guardarClienteGestion, idClienteReal } from '../m365.js';
 import { listar, obtener, guardar, eliminar } from '../db.js';
 import { escapar, campo, area, formularioDatos, manejar, aviso } from '../utilidades.js';
@@ -38,8 +38,10 @@ export async function cliente(el,id){const permisos=await permisosCuenta();if(!i
 
 // ---------- Clientes de Gestión TQM (1.8.1): crear y corregir desde el móvil ----------
 // Mismas columnas que la lista Clientes de Gestión. El nombre comercial de un cliente que ya existe solo se cambia en Gestión.
+// Número para WhatsApp (wa.me): solo dígitos, con 34 delante si es un móvil o fijo español de 9 cifras.
+export const whatsapp=t=>{let d=String(t||'').split(/[\/,;]| y /)[0].replace(/[^\d+]/g,'');if(d.startsWith('+'))d=d.slice(1);else if(d.startsWith('00'))d=d.slice(2);else if(/^[6-9]\d{8}$/.test(d))d='34'+d;return /^\d{10,15}$/.test(d)?d:'';};
 export function camposClienteSp(c={},{nuevo=false,editable=true}={}){const ro=editable?'':' readonly';
-  return `<div class="campos">${campo('Title','Nombre comercial *',c.Title,'text',nuevo?'required maxlength="255" autocomplete="organization"':'readonly')}${nuevo||!editable?'':'<p class="nota ancho">El nombre comercial se cambia en Gestión TQM.</p>'}${campo('NIF','NIF / CIF',c.NIF,'text','maxlength="40"'+ro)}${campo('Telefono','Teléfono',c.Telefono,'tel','maxlength="60"'+ro)}${campo('Email','Correo electrónico',c.Email,'email','maxlength="255"'+ro)}${campo('Contacto','Persona de contacto',c.Contacto,'text','maxlength="255"'+ro)}${campo('Direccion','Dirección',c.Direccion,'text','maxlength="255"'+ro)}${campo('Localidad','Localidad',c.Localidad,'text','maxlength="255"'+ro)}${editable?area('Notas','Notas',c.Notas):(c.Notas?`<div class="campo ancho"><span>Notas</span><p class="nota">${escapar(c.Notas)}</p></div>`:'')}</div>`;}
+  return `<div class="campos">${campo('Title','Nombre comercial *',c.Title,'text',nuevo?'required maxlength="255" autocomplete="organization"':'readonly')}${nuevo||!editable?'':'<p class="nota ancho">El nombre comercial se cambia en Gestión TQM.</p>'}${campo('NIF','NIF / CIF',c.NIF,'text','maxlength="40"'+ro)}${campo('Telefono','Teléfono',c.Telefono,'tel','maxlength="60"'+ro)}${campo('Email','Correo electrónico',c.Email,'email','maxlength="255"'+ro)}${campo('Contacto','Persona de contacto',c.Contacto,'text','maxlength="255"'+ro)}${campo('Direccion','Dirección',c.Direccion,'text','maxlength="255"'+ro)}${campo('Localidad','Localidad',c.Localidad,'text','maxlength="255"'+ro)}<label class="campo">Zona (desplazamiento)<select name="Zona"${editable?'':' disabled'}><option value="">Sin zona</option>${ZONAS.map(z=>`<option ${z===c.Zona?'selected':''}>${z}</option>`).join('')}</select></label>${editable?area('Notas','Notas',c.Notas):(c.Notas?`<div class="campo ancho"><span>Notas</span><p class="nota">${escapar(c.Notas)}</p></div>`:'')}</div>`;}
 const normal=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\b(s\.?l\.?u?|s\.?a\.?|sociedad limitada|bar|restaurante|cafeteria)\b/g,' ').replace(/[^a-z0-9ñ]+/g,' ').trim();
 // Clientes que ya existen y se parecen al que se va a crear: mismo NIF, mismo teléfono o nombre que contiene al otro.
 export function clientesParecidos(datos,lista){const n=normal(datos.Title),nif=String(datos.NIF||'').replace(/[^a-z0-9]/gi,'').toUpperCase(),tel=String(datos.Telefono||'').replace(/\D/g,'').slice(-9);
@@ -56,7 +58,7 @@ async function fichaGestion(el,id,permisos){const nuevo=id==='nuevo';if(nuevo&&!
   const tel=telefonoLimpio(c.Telefono),dir=[c.Direccion,c.Localidad].filter(Boolean).join(', '),editable=permisos.clientes;
   el.innerHTML=`<a class="volver" href="#clientes">← Clientes</a><div class="encabezado encabezado-compacto"><div><h1>${nuevo?'Nuevo cliente':escapar(c.Title)}</h1><p>${nuevo?'Se crea en Gestión TQM':c.pendiente?'⏳ Cambios pendientes de subir a Gestión TQM':'Ficha de Gestión TQM'}</p></div></div>
   ${et.length?`<div class="ficha-chips">${et.map(e=>chipServicio(e,escapar)).join('')}</div>`:''}
-  ${nuevo?'':`<div class="acciones-rapidas">${tel?`<a class="btn" href="tel:${escapar(tel)}">📞 Llamar</a>`:''}${c.Email?`<a class="btn" href="mailto:${escapar(c.Email)}">✉ Email</a>`:''}${dir?`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dir)}">📍 Cómo llegar</a>`:''}<a class="btn primario" href="#editor/sp-${escapar(c.id)}">+ Albarán</a></div>`}
+  ${nuevo?'':`<div class="acciones-rapidas">${tel?`<a class="btn" href="tel:${escapar(tel)}">📞 Llamar</a>`:''}${whatsapp(tel)?`<a class="btn whatsapp" target="_blank" rel="noopener" href="https://wa.me/${whatsapp(tel)}">💬 WhatsApp</a>`:''}${c.Email?`<a class="btn" href="mailto:${escapar(c.Email)}">✉ Email</a>`:''}${dir?`<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(dir)}">📍 Cómo llegar</a>`:''}<a class="btn primario" href="#editor/sp-${escapar(c.id)}">+ Albarán</a></div>`}
   <form id="form-cliente-sp"><section class="panel"><h2>Datos del cliente</h2><div class="parecidos aviso-parecidos" hidden></div>${camposClienteSp(c,{nuevo,editable})}${editable?`<div class="acciones"><button class="btn primario" type="submit">${nuevo?'Crear cliente':'Guardar cambios'}</button></div>`:''}</section></form>${nuevo?'':'<div id="plan-cliente"></div>'}`;
   const form=el.querySelector('form');form.oninput=()=>{delete form.dataset.confirmado;};
   if(editable)manejar(form,async()=>{await exigirPermisoCuenta('clientes');

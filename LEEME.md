@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.8.2
+# Albaranes TQM · v1.8.3
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -349,6 +349,17 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - **Fotos:** dos botones: «📷 Hacer foto» abre la cámara y «📎 Elegir archivo» la galería o los archivos.
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
+
+## Novedades 1.8.3
+
+- Tarifas con contrato: cada tarifa puede tener «Precio con contrato». Si el cliente tiene cualquier servicio contratado (TPV, Balanza, Básico, Estándar o Bono), el albarán usa ese precio en lo que no esté incluido y lo indica («Tarifa con contrato»). Las reglas de cobro de Gestión siguen mandando cuando fijan precio.
+- Botón «Cargar precios de la web» en Tarifas: Asistencia técnica 52 € / 42 € con contrato y desplazamientos Bidasoa 25/20, Donostialdea 50/40, Goierri 70/60, Eibar 70/60 y otras zonas 0,60/0,45 €/km.
+- Zona del cliente (Bidasoa, Donostialdea, Goierri, Eibar, Otras zonas) en la ficha de la app y de Gestión; al elegir el cliente, el albarán pone solo el desplazamiento de su zona.
+- Desplazamiento por km: con unidad «km» se piden los kilómetros y se cobra precio del km × km.
+- Categoría «Materiales» en Tarifas, la misma lista que la fila Material de Nuevo albarán; el material se cobra siempre a su precio, sin descuento.
+- Botón 💬 WhatsApp en la ficha del cliente.
+- Albaranes: fuera el botón «Crear albarán» repetido del centro (queda «+» y, en el ordenador, «Nuevo albarán»).
+- Icono nuevo: blanco con cantos redondeados y «TQM app».
 
 ## Novedades 1.8.2
 

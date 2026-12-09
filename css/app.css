@@ -119,3 +119,9 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 /* 1.8.2 · Material y cámara */
 .fila-anadir{display:flex;gap:8px;align-items:center}.fila-anadir select{flex:1 1 auto;min-width:0;width:auto}.fila-anadir .btn{flex:0 0 auto;width:auto;white-space:nowrap;padding:8px 14px;min-height:44px}
 .dialogo-camara{width:min(720px,94vw)}.dialogo-camara video{display:block;width:100%;max-height:60vh;background:#000;border-radius:12px;object-fit:contain}
+
+/* 1.8.3: tarifas con contrato, zona, km y WhatsApp */
+.acciones-tarifas{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.fila-tarifa-precio .precio-contrato{display:block;font-size:.75rem;color:#1E5E25;font-weight:600;white-space:nowrap}
+.nota-contrato{background:#E6F4EA;color:#1E5E25;border-radius:8px;padding:6px 10px;font-weight:600;margin:4px 0 10px}
+.acciones-rapidas .whatsapp{border-color:#25D366;color:#128C4A}

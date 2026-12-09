@@ -145,7 +145,7 @@ export async function copiaOneDrive(){const c=await config();if(!c.carpetaOneDri
 // Un cliente nuevo tiene id «tmp-…» hasta que Gestión le da el suyo; sus albaranes esperan a ese id para subirse.
 // Solo se envían los campos que ha cambiado el técnico, para no pisar lo que la oficina haya cambiado en Gestión.
 // El nombre comercial de un cliente que ya existe solo se cambia en Gestión. Desde la app no se borran clientes.
-export const CAMPOS_CLIENTE_SP=['Title','NIF','Contacto','Telefono','Email','Localidad','Direccion','Notas'];
+export const CAMPOS_CLIENTE_SP=['Title','NIF','Contacto','Telefono','Email','Localidad','Zona','Direccion','Notas'];
 const RENOMBRADOS='tqm-clientes-renombrados';
 const renombrados=()=>{try{return JSON.parse(localStorage.getItem(RENOMBRADOS)||'{}')||{};}catch{return {};}};
 export const idClienteReal=id=>renombrados()[id]||id;

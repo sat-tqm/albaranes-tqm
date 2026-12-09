@@ -35,3 +35,16 @@ export function botonesServicio(tipos={},encontradas=[]){
   return [...set].sort(ordenar);
 }
 export function chipServicio(etiqueta,escapar){const [fondo,texto]=colorServicio(etiqueta);return `<span class="chip-servicio" style="background:${fondo};color:${texto}">${escapar(etiqueta)}</span>`;}
+
+// Zonas de desplazamiento (1.8.3), las mismas que el campo «Zona» de la ficha del cliente en Gestión.
+export const ZONAS=['Bidasoa','Donostialdea','Goierri','Eibar','Otras zonas'];
+// Tarifas de la web de servicios (https://webserviciostqm.pages.dev/, 09/12/2026), sin IVA: precio sin contrato y con contrato.
+export const TARIFAS_WEB=[
+  {categoriaId:'actuaciones',nombre:'Asistencia técnica',unidad:'h',precio:52,precioContrato:42},
+  {categoriaId:'desplazamientos',nombre:'Desplazamiento Bidasoa',unidad:'ud',precio:25,precioContrato:20,zona:'Bidasoa'},
+  {categoriaId:'desplazamientos',nombre:'Desplazamiento Donostialdea',unidad:'ud',precio:50,precioContrato:40,zona:'Donostialdea'},
+  {categoriaId:'desplazamientos',nombre:'Desplazamiento Goierri',unidad:'ud',precio:70,precioContrato:60,zona:'Goierri'},
+  {categoriaId:'desplazamientos',nombre:'Desplazamiento Eibar',unidad:'ud',precio:70,precioContrato:60,zona:'Eibar'},
+  {categoriaId:'desplazamientos',nombre:'Desplazamiento otras zonas',unidad:'km',precio:0.6,precioContrato:0.45,zona:'Otras zonas'}];
+// Desplazamiento que corresponde a la zona del cliente (o ninguno).
+export const desplazamientoDeZona=(tarifas,zona)=>zona?tarifas.find(t=>t.activa!==false&&clave(t.zona)===clave(zona))||null:null;
