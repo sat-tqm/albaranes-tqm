@@ -76,7 +76,8 @@ export async function graph(ruta,{method='GET',body,headers={},ambitos}={}){
     const r=await fetch(url,{method,headers:{Authorization:'Bearer '+acceso,...(body instanceof Blob?{'Content-Type':body.type||'application/octet-stream'}:body?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)});
     if([429,503].includes(r.status)&&intento<4){const retry=r.headers.get('Retry-After');const espera=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Math.max(0,Date.parse(retry)-Date.now())):1000*2**intento;await new Promise(ok=>setTimeout(ok,espera));continue;}
     if(!r.ok){const datos=await r.json().catch(()=>({}));const e=new Error([401,403].includes(r.status)?'Tu cuenta no tiene acceso al sitio GestionTQM':`Microsoft 365 (${r.status}): ${datos.error?.message||'No se pudo completar la operación.'}`);e.status=r.status;throw e;}
-    return r.status===204?null:r.json();
+    // 1.8.19: /me/sendMail responde 202 sin contenido; antes daba «Unexpected end of JSON input» aunque el correo salía.
+    if(r.status===204||r.status===202)return null;const texto=await r.text();return texto?JSON.parse(texto):null;
   }
 }
 export async function paginas(ruta,opciones){const filas=[];while(ruta){const r=await graph(ruta,opciones);filas.push(...r.value);ruta=r['@odata.nextLink'];}return filas;}
