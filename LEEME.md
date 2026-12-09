@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.8.5
+# Albaranes TQM · v1.8.6
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -349,6 +349,13 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - **Fotos:** dos botones: «📷 Hacer foto» abre la cámara y «📎 Elegir archivo» la galería o los archivos.
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
+
+## Novedades 1.8.6
+
+- **Tarifas con contrato en categorías propias:** «Actuaciones con contrato» y «Desplazamientos con contrato», junto a las normales. Cada tarifa tiene un solo precio. Al actualizar, cada tarifa que tenía «precio con contrato» se parte sola en dos (una en cada categoría); los albaranes ya hechos no cambian.
+- **Sin cruces en el albarán:** con un cliente con servicio contratado solo se pueden elegir tarifas de las categorías con contrato; sin contrato, solo las normales. Al cambiar de cliente, la actuación, el desplazamiento y las líneas pasan a la tarifa del mismo nombre (o de la misma zona) del otro grupo; si no existe, avisa. El precio de esas líneas no se cambia a mano.
+- **Tarifas en dos líneas:** el concepto arriba y el precio debajo, en verde las de contrato y en azul las normales. En Gestionar categorías, la casilla «Precios para clientes con contrato».
+- **Cargar precios de la web** rellena las dos categorías de cada tipo.
 
 ## Novedades 1.8.5
 

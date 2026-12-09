@@ -1,7 +1,7 @@
 import { permisosCuenta, exigirPermisoCuenta, tecnicoCuenta, AVISO_SERIE } from './cuentas.js';
 import { estado, exigirPermiso, marcarCambio, metadatos } from './estado.js';
 import { leerArchivo } from './utilidades.js';
-import { TARIFAS_WEB } from './servicios.js';
+import { tarifasWebSeparadas } from './servicios.js';
 export const TABLAS=['empresa','clientes','actuaciones','albaranes','ajustesM365','spClientes','spBonos','spAlbaranes','spServicios','spMeta','colaSubida','demoGraph','planes','bonosLocales','tecnicos','modoTrabajo','archivosDemo','borrados','colaClientes'];
 const LOCALES=TABLAS.slice(0,4);
 let conexion;
@@ -25,9 +25,9 @@ export async function iniciarDB(nombre='albaranes-tqm'){
     // Otra pestaña puede haber inicializado la base mientras se cargaba el logo.
     const consulta=tx.objectStore('empresa').get(1);consulta.onsuccess=()=>{if(consulta.result)return;tx.objectStore('empresa').put({...EMPRESA,logo});['Mantenimiento informático','Instalación','Reparación','Desplazamiento','Configuración de red','Instalación CCTV','Revisión TPV'].forEach((nombre,i)=>tx.objectStore('actuaciones').add({nombre,referencia:'',precio:0,iva:21,unidad:[3,6].includes(i)?'ud':'h',activa:true}));};await terminado;
   }
-  await migrarCategorias();await migrarIdentidades();await migrarDesplazamientosWeb();
+  await migrarCategorias();await migrarIdentidades();await migrarDesplazamientosWeb();await migrarTarifasContrato();
 }
-export const CATEGORIAS_BASE=[{id:'actuaciones',nombre:'Actuaciones',uso:'manoObra',orden:0},{id:'desplazamientos',nombre:'Desplazamientos',uso:'desplazamiento',orden:1},{id:'materiales',nombre:'Materiales',uso:'otros',orden:2}];
+export const CATEGORIAS_BASE=[{id:'actuaciones',nombre:'Actuaciones',uso:'manoObra',orden:0},{id:'actuaciones-contrato',nombre:'Actuaciones con contrato',uso:'manoObra',contrato:true,orden:1},{id:'desplazamientos',nombre:'Desplazamientos',uso:'desplazamiento',orden:2},{id:'desplazamientos-contrato',nombre:'Desplazamientos con contrato',uso:'desplazamiento',contrato:true,orden:3},{id:'materiales',nombre:'Materiales',uso:'otros',orden:4}];
 // La migración comparte transacción para que otra pestaña no vea tarifas sin categoría.
 export async function migrarCategorias(){const tx=conexion.transaction(['empresa','actuaciones'],'readwrite'),terminado=fin(tx);const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;if(!e)return;let categorias=e.categoriasTarifa;if(!Array.isArray(categorias))categorias=[];const nom=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();for(const c of CATEGORIAS_BASE)if(!categorias.some(x=>String(x.id)===c.id||nom(x.nombre)===nom(c.nombre)))categorias.push({...c});e.categoriasTarifa=categorias;tx.objectStore('empresa').put(e);const tarifas=tx.objectStore('actuaciones').getAll();tarifas.onsuccess=()=>{for(const t of tarifas.result)if(t.categoriaId===undefined||t.categoriaId===null||t.categoriaId===''){t.categoriaId=/desplaz/i.test(t.nombre)?'desplazamientos':'actuaciones';tx.objectStore('actuaciones').put(t);}};};await terminado;}
 export async function guardarCategorias(categorias){return bloqueoDatos(()=>guardarCategoriasDatos(categorias));}
@@ -101,7 +101,7 @@ export function validarCopia(d){
   return d;
 }
 export async function restaurar(datos){return bloqueoDatos(()=>restaurarDatos(datos));}
-async function restaurarDatos(datos){validarCopia(datos);const tx=conexion.transaction(TABLAS,'readwrite');const terminado=fin(tx);for(const t of TABLAS){const s=tx.objectStore(t);s.clear();(datos[t]||[]).forEach(r=>s.put(r));}await terminado;await migrarCategorias();await migrarIdentidades();const c=await obtener('ajustesM365',1);if(c){const { conexionCompartida }=await import('./cuentas.js');conexionCompartida(c);}}
+async function restaurarDatos(datos){validarCopia(datos);const tx=conexion.transaction(TABLAS,'readwrite');const terminado=fin(tx);for(const t of TABLAS){const s=tx.objectStore(t);s.clear();(datos[t]||[]).forEach(r=>s.put(r));}await terminado;await migrarCategorias();await migrarIdentidades();await migrarTarifasContrato();const c=await obtener('ajustesM365',1);if(c){const { conexionCompartida }=await import('./cuentas.js');conexionCompartida(c);}}
 export async function importarClientes(clientes){return bloqueoDatos(()=>importarClientesDatos(clientes));}
 async function importarClientesDatos(clientes){exigirPermiso('clientes');clientes=clientes.map(metadatos);marcarCambio();const tx=conexion.transaction('clientes','readwrite');const terminado=fin(tx);clientes.forEach(c=>tx.objectStore('clientes').add(c));await terminado;}
 export async function importarTarifas(tarifas){return bloqueoDatos(()=>importarTarifasDatos(tarifas));}
@@ -118,9 +118,21 @@ export async function bloqueoSubida(accion){return navigator.locks?navigator.loc
 // No toca los que ya existan con el mismo nombre ni vuelve a crear los que se borren después.
 export async function migrarDesplazamientosWeb(){const tx=conexion.transaction(['empresa','actuaciones'],'readwrite'),terminado=fin(tx);const nom=v=>String(v||'').normalize('NFD').replace(/[̀-ͯ]/g,'').trim().toLowerCase();
   const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;if(!e||e.desplazamientosWeb)return;const todas=tx.objectStore('actuaciones').getAll();todas.onsuccess=()=>{
-    const cats=Array.isArray(e.categoriasTarifa)?e.categoriasTarifa:[],cat=cats.find(c=>c.id==='desplazamientos')||cats.find(c=>c.uso==='desplazamiento');if(!cat)return;
-    for(const t of TARIFAS_WEB.filter(t=>t.categoriaId==='desplazamientos'))if(!todas.result.some(x=>nom(x.nombre)===nom(t.nombre)))tx.objectStore('actuaciones').add({referencia:'',iva:21,activa:true,...t,categoriaId:cat.id});
+    const cats=Array.isArray(e.categoriasTarifa)?e.categoriasTarifa:[];
+    for(const t of tarifasWebSeparadas().filter(t=>String(t.categoriaId).startsWith('desplazamientos')))if(cats.some(c=>c.id===t.categoriaId)&&!todas.result.some(x=>String(x.categoriaId)===t.categoriaId&&nom(x.nombre)===nom(t.nombre)))tx.objectStore('actuaciones').add({referencia:'',iva:21,activa:true,...t});
     tx.objectStore('empresa').put({...e,desplazamientosWeb:true});};};
+  await terminado;}
+// 1.8.6: una vez por dispositivo, cada tarifa con «precio con contrato» se parte en dos: la normal se queda en su categoría
+// y se crea otra igual, con ese precio, en «Actuaciones con contrato» o «Desplazamientos con contrato». Los albaranes ya hechos no cambian.
+export async function migrarTarifasContrato(){const tx=conexion.transaction(['empresa','actuaciones'],'readwrite'),terminado=fin(tx);const nom=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;if(!e||e.tarifasContrato)return;const cats=Array.isArray(e.categoriasTarifa)?e.categoriasTarifa:[];
+    const orden={actuaciones:0,'actuaciones-contrato':1,desplazamientos:2,'desplazamientos-contrato':3,materiales:4};e.categoriasTarifa=cats.map(c=>orden[c.id]!==undefined?{...c,orden:orden[c.id],...(String(c.id).endsWith('-contrato')?{contrato:true}:{})}:c.orden<5?{...c,orden:c.orden+5}:c);
+    const todas=tx.objectStore('actuaciones').getAll();todas.onsuccess=()=>{const lista=todas.result;
+      for(const t of lista){const pc=t.precioContrato;if(pc===undefined)continue;const tiene=pc!==null&&String(pc).trim()!=='';const u=cats.find(c=>String(c.id)===String(t.categoriaId))?.uso;
+        const destino=u==='manoObra'?'actuaciones-contrato':u==='desplazamiento'?'desplazamientos-contrato':null;
+        if(tiene&&destino&&!lista.some(x=>String(x.categoriaId)===destino&&nom(x.nombre)===nom(t.nombre))){const {id,precioContrato,...resto}=t;tx.objectStore('actuaciones').add({...resto,categoriaId:destino,precio:Math.max(0,Number(pc)||0)});}
+        const {precioContrato,...limpia}=t;tx.objectStore('actuaciones').put(limpia);}
+      tx.objectStore('empresa').put({...e,tarifasContrato:true});};};
   await terminado;}
 export async function migrarIdentidades(){
   const tablas=['empresa','clientes','actuaciones','albaranes','planes','bonosLocales','tecnicos'];

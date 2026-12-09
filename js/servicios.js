@@ -46,5 +46,7 @@ export const TARIFAS_WEB=[
   {categoriaId:'desplazamientos',nombre:'Desplazamiento Goierri',unidad:'ud',precio:70,precioContrato:60,zona:'Goierri'},
   {categoriaId:'desplazamientos',nombre:'Desplazamiento Eibar',unidad:'ud',precio:70,precioContrato:60,zona:'Eibar'},
   {categoriaId:'desplazamientos',nombre:'Desplazamiento otras zonas',unidad:'km',precio:0.6,precioContrato:0.45,zona:'Otras zonas'}];
+// 1.8.6: categorías separadas. Cada precio de la web va a su categoría: la normal y la «-contrato» (Actuaciones con contrato, Desplazamientos con contrato).
+export const tarifasWebSeparadas=()=>TARIFAS_WEB.flatMap(({precioContrato,...t})=>[{...t},{...t,categoriaId:t.categoriaId+'-contrato',precio:precioContrato}]);
 // Desplazamiento que corresponde a la zona del cliente (o ninguno).
 export const desplazamientoDeZona=(tarifas,zona)=>zona?tarifas.find(t=>t.activa!==false&&clave(t.zona)===clave(zona))||null:null;

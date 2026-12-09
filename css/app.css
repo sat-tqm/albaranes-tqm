@@ -140,3 +140,17 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .mini-libres.verde strong{color:#248044}.mini-libres.ambar strong{color:#b67d00}.mini-libres.rojo strong{color:#bd3434}
 .tarjeta-mini progress{height:10px}
 .tarjeta-mini small{font-size:.72rem;color:#5b6775;line-height:1.25}
+
+/* 1.8.6: tarifas en dos líneas; precio sin contrato y con contrato en líneas separadas y de color distinto */
+.fila-tarifa .fila-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.fila-tarifa .fila-nombre{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:1.02rem}
+.precios-tarifa{display:flex;flex-direction:column;gap:3px}
+.precio-linea{display:inline-block;align-self:flex-start;font-size:.8rem;padding:2px 9px;border-radius:12px;background:#EEF1F5;color:#4A5568}
+.precio-linea b{font-weight:700}
+.precio-linea.sin-contrato{background:#E6F1FB;color:#1E539F}
+.precio-linea.con-contrato{background:#E6F4EA;color:#1E5E25}
+.fila-tarifa .fila-flecha{color:#9aa7b4;font-size:1.3rem;flex:0 0 auto}
+.menu-grupo a .fila-texto span.precios-tarifa{font-size:1rem;color:inherit}
+.menu-grupo a .precios-tarifa span.precio-linea{font-size:.8rem}
+.menu-grupo a .precios-tarifa span.precio-linea.sin-contrato{color:#1E539F}.menu-grupo a .precios-tarifa span.precio-linea.con-contrato{color:#1E5E25}.menu-grupo a .precios-tarifa span.precio-linea:not(.sin-contrato):not(.con-contrato){color:#4A5568}
+.menu-grupo a span.chip-servicio.chip-contrato,.chip-contrato{background:#E6F4EA;color:#1E5E25;font-size:.68rem;padding:2px 8px;margin-left:6px;vertical-align:middle}
