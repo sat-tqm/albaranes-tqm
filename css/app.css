@@ -116,3 +116,6 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .dialogo-cliente{max-height:90vh;overflow:auto}
 .campo input[readonly]{background:#f1f4f7;color:#5d7081;border-color:#dfe6ec}
 .albaran-compacto .etiqueta-con-boton #nuevo-cliente{position:static;padding:4px 0;font-size:.95rem}
+/* 1.8.2 · Material y cámara */
+.fila-anadir{display:flex;gap:8px;align-items:center}.fila-anadir select{flex:1 1 auto;min-width:0;width:auto}.fila-anadir .btn{flex:0 0 auto;width:auto;white-space:nowrap;padding:8px 14px;min-height:44px}
+.dialogo-camara{width:min(720px,94vw)}.dialogo-camara video{display:block;width:100%;max-height:60vh;background:#000;border-radius:12px;object-fit:contain}

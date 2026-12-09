@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.8.1
+# Albaranes TQM · v1.8.2
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -349,3 +349,9 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - **Fotos:** dos botones: «📷 Hacer foto» abre la cámara y «📎 Elegir archivo» la galería o los archivos.
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
+
+## Novedades 1.8.2
+
+- **Fotos:** en el ordenador, «📷 Hacer foto» abre la cámara web en una ventana propia (`js/camara.js`); en el móvil sigue abriendo la cámara del sistema.
+- **Material:** dos filas, «Actuación» y «Material», cada una con su desplegable y su botón «+ Añadir». Material lista las tarifas de categorías de uso «otros»; si no hay, añade una línea libre «Material».
+- **Nuevo albarán:** se quita «+ Nuevo» junto a «Cliente *»; el cliente se crea con «+ Crear cliente …» al buscar uno que no existe.
