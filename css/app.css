@@ -157,3 +157,10 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 
 /* 1.8.8: explicación de tarifas de Gestión al pie, pequeña, para no empujar las categorías hacia abajo */
 .pie-tarifas{font-size:.85rem;margin:18px 4px 0;line-height:1.4}
+
+/* 1.8.9: resultados del buscador de clientes en Nuevo albarán (se tocan para elegir) */
+.resultados-clientes{display:flex;flex-direction:column;border:1px solid #d9e1ea;border-radius:14px;background:#fff;max-height:320px;overflow-y:auto;margin-top:6px}
+.resultado-cliente{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border:0;border-bottom:1px solid #eef1f5;background:none;text-align:left;font:inherit;min-height:48px}
+.resultado-cliente:last-child{border-bottom:0}.resultado-cliente strong{color:#244361}.resultado-cliente small{color:#5b6b7d;font-size:.8rem}
+.resultado-cliente[aria-selected=true]{background:#eaf3fb}.resultados-clientes .muted{padding:8px 14px;margin:0}
+.crear-busqueda[hidden]{display:none}

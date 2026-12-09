@@ -350,6 +350,12 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.9
+
+- **Control de horas, solo lo que hay que vigilar.** Salen solo los clientes con **bono de horas** o con un servicio que **incluye horas** (Estándar). Básico, TPV, Balanza o Videovigilancia sin horas ya no salen. Arriba hay tres botones: **Todos · Bono · Estándar**, con el número de clientes de cada uno, y cada caja enseña lo del botón elegido.
+- **Nuevo albarán: buscar cliente de verdad.** Al escribir salen debajo los clientes que coinciden (nombre y sus servicios) y se elige tocando uno. Hay botones **Todos · TPV · Balanza · Bono…** para ver solo un grupo. El desplegable enseña solo el nombre y sus servicios, sin CIF. «+ Crear cliente» solo sale si lo escrito no coincide con ningún cliente.
+- **Gestión › Albaranes de la app:** el tipo de cada plan puede ser **Plan con horas**, **Por actuaciones** (Videovigilancia: 10 al año de contrato, sin horas ni periodo) o **Bono de horas**.
+
 ## Novedades 1.8.8
 
 - **Tarifas con menos scroll.** Conectada a Gestión, el aviso grande de arriba pasa a una sola línea bajo el título («Precios sin IVA · se cambian en Gestión TQM»). La explicación completa va al pie, en letra pequeña, así las categorías empiezan más arriba.
