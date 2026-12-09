@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.10
+
+- **Elegir cliente en Nuevo albarán.** Al tocar «Cliente» se abre un panel con los botones **Todos · TPV · Balanza · Bono…**, la fila **«+ Nuevo cliente»** y la lista del grupo elegido. El buscador de arriba sigue sacando los resultados al escribir.
+- La sección «Material y otras líneas» pasa a llamarse **«Material y actuaciones»**, y el resumen del cobro también.
+
 ## Novedades 1.8.9
 
 - **Control de horas, solo lo que hay que vigilar.** Salen solo los clientes con **bono de horas** o con un servicio que **incluye horas** (Estándar). Básico, TPV, Balanza o Videovigilancia sin horas ya no salen. Arriba hay tres botones: **Todos · Bono · Estándar**, con el número de clientes de cada uno, y cada caja enseña lo del botón elegido.

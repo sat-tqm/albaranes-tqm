@@ -164,3 +164,11 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .resultado-cliente:last-child{border-bottom:0}.resultado-cliente strong{color:#244361}.resultado-cliente small{color:#5b6b7d;font-size:.8rem}
 .resultado-cliente[aria-selected=true]{background:#eaf3fb}.resultados-clientes .muted{padding:8px 14px;margin:0}
 .crear-busqueda[hidden]{display:none}
+
+/* 1.8.10: «Cliente» como botón que abre un panel con grupos (Todos, TPV, Balanza…), «+ Nuevo cliente» y la lista */
+.campo-cliente{position:relative}.selector-oculto{position:absolute;left:16px;top:44px;width:1px;height:1px;opacity:0;pointer-events:none}
+.selector-cliente{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:10px 16px;border:1px solid #c9d4df;border-radius:14px;background:#fff;font:inherit;text-align:left;color:#244361}
+.selector-cliente::after{content:'▾';margin-left:8px;color:#5b6b7d}.selector-cliente[aria-expanded=true]{border-color:#2e6fb3;box-shadow:0 0 0 3px #d9e8f7}
+.panel-clientes{border:1px solid #d9e1ea;border-radius:14px;background:#fff;margin-top:6px;padding:4px 8px 8px}.panel-clientes .filtro-servicios{padding:8px 0}
+.panel-clientes .lista-panel{display:flex;flex-direction:column;max-height:340px;overflow-y:auto}.panel-clientes .muted{padding:8px 6px;margin:0}
+.resultado-cliente.nuevo-cliente strong{color:#2e6fb3}

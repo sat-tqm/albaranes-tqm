@@ -81,7 +81,7 @@ export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo
   const conceptos=[];if(actuacion&&normalizar(actuacion.unidad)==='h'&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} h a ${moneda(precioHora)}/h`);
   if(actuacion&&normalizar(actuacion.unidad)!=='h'&&!sinCargo&&tipoCobro!=='Bono'&&!actuacionIncluida&&precioTarifa(actuacion,conContrato)>0)conceptos.push(`${actuacion.nombre} a ${moneda(precioTarifa(actuacion,conContrato))}`);
   if(salidaFacturable&&precioSalida>0)conceptos.push(porKm?`${decimal(kms)} km a ${moneda(precioSalida)}/km`:`la salida a ${moneda(precioSalida)}`);
-  const material=redondear(manuales.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));if(material>0)conceptos.push(`otras líneas por ${moneda(material)}`);
+  const material=redondear(manuales.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));if(material>0)conceptos.push(`material y actuaciones por ${moneda(material)}`);
   const avisoFacturacion=importeFacturable>0?`Se facturarán ${conceptos.join(' y ')} (total ${moneda(importeFacturable)} sin IVA)`:'';
   return {tipoCobro,servicioId:s?.id||null,bonoId:tipoCobro==='Bono'?bono.id:null,actuacionId:actuacion?.id||null,actuacionNombre:actuacion?.nombre||'',desplazamientoId:desplazamiento?.id||null,salida,kmDesplazamiento:porKm?kms:null,tarifaContrato:conContrato,horasIncluidas:redondear(horasIncluidas),horasFacturables,salidaIncluida,salidaFacturable,importeFacturable,sinCargo,lineas:todas,avisoFacturacion};
 }
