@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.11
+
+- **Nuevo cliente con «+» flotante.** Con el panel de clientes abierto en Nuevo albarán aparece un «+» flotante, que sigue visible aunque te desplaces, para dar de alta un cliente. Al cerrar el panel o elegir un cliente desaparece.
+
 ## Novedades 1.8.10
 
 - **Elegir cliente en Nuevo albarán.** Al tocar «Cliente» se abre un panel con los botones **Todos · TPV · Balanza · Bono…**, la fila **«+ Nuevo cliente»** y la lista del grupo elegido. El buscador de arriba sigue sacando los resultados al escribir.

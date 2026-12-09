@@ -60,13 +60,16 @@ export async function editor(el,parametro){
   let grupo='';const ordenados=()=>agenda.slice().sort((x,y)=>x.nombre.localeCompare(y.nombre,'es'));
   const fila=c=>`<button type="button" class="resultado-cliente" role="option" data-id="${escapar(c.id)}" aria-selected="${String(c.id)===seleccionado}"><strong>${escapar(c.nombre)}</strong>${c.servicios?.length?`<small>${escapar(c.servicios.join(' · '))}</small>`:''}</button>`;
   const panel=el.querySelector('#panel-clientes'),abrir=el.querySelector('#abrir-clientes');
-  const elegir=id=>{selector.value=id;el.querySelector('#buscar-cliente').value='';panel.hidden=true;abrir.setAttribute('aria-expanded','false');Promise.resolve(selector.onchange()).catch(e=>aviso(e.message,true));pintarClientes();};
+  const elegir=id=>{selector.value=id;el.querySelector('#buscar-cliente').value='';panel.hidden=true;abrir.setAttribute('aria-expanded','false');el.querySelector('#fab-nuevo-cliente')?.setAttribute('hidden','');Promise.resolve(selector.onchange()).catch(e=>aviso(e.message,true));pintarClientes();};
   const pintarPanel=()=>{el.querySelector('#filtro-clientes').innerHTML=(grupos.length?['Todos',...grupos]:[]).map(b=>{const [fondo,texto]=colorServicio(b),k=b==='Todos'?'':b;return `<button type="button" class="boton-servicio" data-grupo="${escapar(k)}" aria-pressed="${k===grupo}" style="--fondo:${fondo};--texto:${texto}">${escapar(b)} <small>${k?agenda.filter(c=>c.servicios?.includes(b)).length:agenda.length}</small></button>`;}).join('');
-    const lista=ordenados().filter(c=>!grupo||c.servicios?.includes(grupo));panel.querySelector('.lista-panel').innerHTML=(permisos.clientes?'<button type="button" class="resultado-cliente nuevo-cliente" data-nuevo><strong>+ Nuevo cliente</strong><small>No está en la lista</small></button>':'')+(lista.map(fila).join('')||'<p class="muted">Ningún cliente en este grupo.</p>');
+    const lista=ordenados().filter(c=>!grupo||c.servicios?.includes(grupo));panel.querySelector('.lista-panel').innerHTML=lista.map(fila).join('')||'<p class="muted">Ningún cliente en este grupo.</p>';
     panel.querySelectorAll('[data-grupo]').forEach(b=>b.onclick=()=>{grupo=b.dataset.grupo;pintarPanel();});
-    panel.querySelector('[data-nuevo]')?.addEventListener('click',()=>{panel.hidden=true;abrir.setAttribute('aria-expanded','false');altaCliente('');});
     panel.querySelectorAll('.lista-panel [data-id]').forEach(b=>b.onclick=()=>elegir(b.dataset.id));};
-  abrir.onclick=()=>{panel.hidden=!panel.hidden;abrir.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)pintarPanel();};
+  // 1.8.11: «+» flotante para dar de alta un cliente; solo se ve mientras el panel de clientes está abierto, aunque se desplace la pantalla.
+  if(permisos.clientes)el.insertAdjacentHTML('beforeend','<button type="button" class="fab fab-cliente" id="fab-nuevo-cliente" aria-label="Nuevo cliente" title="Nuevo cliente" hidden>+</button>');
+  const fab=el.querySelector('#fab-nuevo-cliente'),verPanel=abierto=>{panel.hidden=!abierto;abrir.setAttribute('aria-expanded',String(abierto));if(fab)fab.hidden=!abierto;if(abierto)pintarPanel();};
+  if(fab)fab.onclick=()=>{verPanel(false);altaCliente('');};
+  abrir.onclick=()=>verPanel(panel.hidden);
   const pintarClientes=()=>{const texto=el.querySelector('#buscar-cliente').value.trim(),q=texto.toLocaleLowerCase('es');const coincide=c=>`${c.nombre} ${c.cif} ${c.telefono||''}`.toLocaleLowerCase('es').includes(q);
     // Sin resultados: ofrecer crear el cliente con lo escrito.
     const crear=el.querySelector('#crear-desde-busqueda');crear.hidden=!(q.length>=3&&permisos.clientes&&!agenda.some(coincide));crear.textContent=`+ Crear cliente «${texto}»`;

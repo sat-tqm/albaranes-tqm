@@ -171,4 +171,7 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .selector-cliente::after{content:'▾';margin-left:8px;color:#5b6b7d}.selector-cliente[aria-expanded=true]{border-color:#2e6fb3;box-shadow:0 0 0 3px #d9e8f7}
 .panel-clientes{border:1px solid #d9e1ea;border-radius:14px;background:#fff;margin-top:6px;padding:4px 8px 8px}.panel-clientes .filtro-servicios{padding:8px 0}
 .panel-clientes .lista-panel{display:flex;flex-direction:column;max-height:340px;overflow-y:auto}.panel-clientes .muted{padding:8px 6px;margin:0}
-.resultado-cliente.nuevo-cliente strong{color:#2e6fb3}
+
+
+/* 1.8.11: «+» flotante de nuevo cliente en Nuevo albarán, por encima de la barra de guardar */
+.fab[hidden]{display:none}.fab-cliente{bottom:calc(150px + env(safe-area-inset-bottom))}
