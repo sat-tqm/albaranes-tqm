@@ -125,3 +125,18 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .fila-tarifa-precio .precio-contrato{display:block;font-size:.75rem;color:#1E5E25;font-weight:600;white-space:nowrap}
 .nota-contrato{background:#E6F4EA;color:#1E5E25;border-radius:8px;padding:6px 10px;font-weight:600;margin:4px 0 10px}
 .acciones-rapidas .whatsapp{border-color:#25D366;color:#128C4A}
+
+/* 1.8.4: cliente en dos líneas y cajas de horas pequeñas */
+.fila-texto{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fila-cliente .fila-nombre{flex:none;white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;overflow-wrap:anywhere}
+.fila-cliente .fila-chips{max-width:none;flex-wrap:wrap;gap:4px}
+.fila-cliente .fila-chips .chip-servicio{font-size:.66rem;padding:2px 7px}
+.rejilla.rejilla-horas{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:900px){.rejilla.rejilla-horas{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.tarjeta-mini{padding:12px!important;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tarjeta-mini h2{font-size:.95rem;line-height:1.25;margin:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;min-height:2.5em}
+.mini-libres{margin:0;font-size:.8rem;color:var(--color-text)}
+.mini-libres strong{font-size:1.6rem;line-height:1.1}
+.mini-libres.verde strong{color:#248044}.mini-libres.ambar strong{color:#b67d00}.mini-libres.rojo strong{color:#bd3434}
+.tarjeta-mini progress{height:10px}
+.tarjeta-mini small{font-size:.72rem;color:#5b6775;line-height:1.25}

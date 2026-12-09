@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.8.3
+# Albaranes TQM · v1.8.4
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -349,6 +349,12 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - **Fotos:** dos botones: «📷 Hacer foto» abre la cámara y «📎 Elegir archivo» la galería o los archivos.
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
+
+## Novedades 1.8.4
+
+- **Clientes en dos líneas:** el nombre arriba, con su tamaño de siempre, y debajo, más pequeñas, las etiquetas de los servicios.
+- **Control de horas compacto:** cajas pequeñas de dos en dos (cuatro por fila en el ordenador) con el nombre, las horas libres en grande (verde, ámbar o rojo), la barra y «usadas X de Y h». El detalle, al tocar la caja.
+- **Estándar con 1 h y 1 salida al mes (sin cambios de cálculo, ahora con pruebas):** lo incluido se descuenta por orden en el mes; lo que pasa de la hora o de la salida se factura al precio con contrato.
 
 ## Novedades 1.8.3
 
