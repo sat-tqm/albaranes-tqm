@@ -154,3 +154,6 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .menu-grupo a .precios-tarifa span.precio-linea{font-size:.8rem}
 .menu-grupo a .precios-tarifa span.precio-linea.sin-contrato{color:#1E539F}.menu-grupo a .precios-tarifa span.precio-linea.con-contrato{color:#1E5E25}.menu-grupo a .precios-tarifa span.precio-linea:not(.sin-contrato):not(.con-contrato){color:#4A5568}
 .menu-grupo a span.chip-servicio.chip-contrato,.chip-contrato{background:#E6F4EA;color:#1E5E25;font-size:.68rem;padding:2px 8px;margin-left:6px;vertical-align:middle}
+
+/* 1.8.8: explicación de tarifas de Gestión al pie, pequeña, para no empujar las categorías hacia abajo */
+.pie-tarifas{font-size:.85rem;margin:18px 4px 0;line-height:1.4}

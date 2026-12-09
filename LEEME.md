@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.8
+
+- **Tarifas con menos scroll.** Conectada a Gestión, el aviso grande de arriba pasa a una sola línea bajo el título («Precios sin IVA · se cambian en Gestión TQM»). La explicación completa va al pie, en letra pequeña, así las categorías empiezan más arriba.
+
 ## Novedades 1.8.7
 
 - **Tarifas desde Gestión TQM.** Las tarifas y sus categorías se crean y cambian solo en Gestión TQM › Configurar › **Tarifas** (administrador). Esta pestaña está a la derecha de «Servicios y licencias». Al sincronizar, el móvil recibe las mismas categorías y tarifas. Conectada a Gestión, la pantalla Tarifas del móvil es de solo lectura. Si Gestión todavía no tiene tarifas, el móvil sigue con las suyas y muestra el botón **«Enviar mis tarifas a Gestión»**: sube una sola vez todas las categorías y tarifas del móvil. Si Gestión ya tiene tarifas, no deja enviarlas.
