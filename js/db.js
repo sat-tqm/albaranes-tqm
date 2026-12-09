@@ -124,6 +124,14 @@ export async function migrarDesplazamientosWeb(){const tx=conexion.transaction([
   await terminado;}
 // 1.8.6: una vez por dispositivo, cada tarifa con «precio con contrato» se parte en dos: la normal se queda en su categoría
 // y se crea otra igual, con ese precio, en «Actuaciones con contrato» o «Desplazamientos con contrato». Los albaranes ya hechos no cambian.
+// 1.8.7: en modo Gestión, las tarifas y sus categorías vienen de Gestión TQM › Configurar › Tarifas (Ajustes «TarifasApp»).
+// Se sustituyen las del móvil; sin «TarifasApp» en Gestión, el móvil conserva las suyas y se pueden editar como antes.
+export async function aplicarTarifasGestion(datos){const tx=conexion.transaction(['empresa','actuaciones'],'readwrite'),terminado=fin(tx);
+  const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;if(!e)return;
+    if(!datos){if(e.tarifasGestion)tx.objectStore('empresa').put({...e,tarifasGestion:false});return;}
+    const s=tx.objectStore('actuaciones');s.clear();for(const t of datos.tarifas)s.put({referencia:'',zona:'',...t});
+    tx.objectStore('empresa').put({...e,categoriasTarifa:datos.categorias.map(c=>({...c})),tarifasGestion:true});};
+  await terminado;}
 export async function migrarTarifasContrato(){const tx=conexion.transaction(['empresa','actuaciones'],'readwrite'),terminado=fin(tx);const nom=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
   const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;if(!e||e.tarifasContrato)return;const cats=Array.isArray(e.categoriasTarifa)?e.categoriasTarifa:[];
     const orden={actuaciones:0,'actuaciones-contrato':1,desplazamientos:2,'desplazamientos-contrato':3,materiales:4};e.categoriasTarifa=cats.map(c=>orden[c.id]!==undefined?{...c,orden:orden[c.id],...(String(c.id).endsWith('-contrato')?{contrato:true}:{})}:c.orden<5?{...c,orden:c.orden+5}:c);

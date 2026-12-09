@@ -16,6 +16,13 @@ export function periodoHoras(tipo,fecha=new Date()) {
   const iso=f=>`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-01`;
   return {inicio:iso(inicio),fin:iso(fin),etiqueta:tipo==='Anual'?'año':tipo==='Trimestral'?'trimestre':'mes'};
 }
+// Año de contrato (1.8.7, Videovigilancia): de la fecha de alta del servicio a la misma fecha del año siguiente. Sin fecha: año natural.
+export function periodoContrato(inicioServicio,fecha=new Date()){
+  const f=String(inicioServicio||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return {...periodoHoras('Anual',fecha),etiqueta:'año'};
+  const [,m0,d0]=f.split('-').map(Number),dia=yy=>new Date(yy,m0-1,d0),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const hoyIso=iso(fecha);let y=fecha.getFullYear();if(iso(dia(y))>hoyIso)y--;
+  return {inicio:iso(dia(y)),fin:iso(dia(y+1)),etiqueta:'año de contrato'};
+}
 export const normalizar=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
 const positivo=v=>Math.max(0,Number(v)||0);
 const tieneValor=v=>v!==undefined&&v!==null&&String(v).trim()!=='';
@@ -24,10 +31,13 @@ export function contratosCliente(servicios,documentos,reglas,clienteId,fecha=new
   const planes=Object.values(reglas?.planes||{});
   return servicios.filter(s=>String(s.ClienteLookupId)===String(clienteId)&&s.Estado==='Activo'&&![false,0].includes(s.Mantenimiento)&&!['no','false'].includes(normalizar(s.Mantenimiento))).map(s=>{
     const plan=planes.find(p=>!p.bono&&tieneValor(p.tipoId)&&tieneValor(s.TipoServicioLookupId)&&tieneValor(s.Modalidad)&&String(p.tipoId)===String(s.TipoServicioLookupId)&&normalizar(p.plan)===normalizar(s.Modalidad));
-    const horas=tieneValor(s.HorasIncluidas)?positivo(s.HorasIncluidas):positivo(plan?.horas),salidas=tieneValor(s.SalidasIncluidas)?positivo(s.SalidasIncluidas):positivo(plan?.salidas),periodo=periodoHoras(s.PeriodoHoras||plan?.periodo||'Mensual',fecha);
+    const horas=tieneValor(s.HorasIncluidas)?positivo(s.HorasIncluidas):positivo(plan?.horas),salidas=tieneValor(s.SalidasIncluidas)?positivo(s.SalidasIncluidas):positivo(plan?.salidas),actuaciones=Math.floor(positivo(plan?.actuaciones));
+    // Plan por actuaciones (Videovigilancia): N actuaciones por año de contrato, cada albarán cuenta 1; si no, horas por mes/trimestre/año.
+    const periodo=actuaciones>0?periodoContrato(s.FechaInicio,fecha):periodoHoras(s.PeriodoHoras||plan?.periodo||'Mensual',fecha);
     const ligados=documentos.filter(a=>String(a.ServicioLookupId)===String(s.id)&&a.Fecha?.slice(0,10)>=periodo.inicio&&a.Fecha.slice(0,10)<periodo.fin);
     const usadas=redondear(ligados.reduce((n,a)=>n+positivo(a.Horas),0)),salidasUsadas=ligados.filter(a=>verdadero(a.Salida)).length;
-    return {...s,plan,horas,salidas,HorasIncluidas:horas,SalidasIncluidas:salidas,usadas,horasUsadas:usadas,salidasUsadas,libres:redondear(horas-usadas),periodo,esContrato:!!plan||horas>0||salidas>0};
+    const actuacionesUsadas=actuaciones>0?ligados.length:0;
+    return {...s,plan,horas,salidas,HorasIncluidas:horas,SalidasIncluidas:salidas,usadas,horasUsadas:usadas,salidasUsadas,actuaciones,actuacionesUsadas,actuacionesLibres:Math.max(0,actuaciones-actuacionesUsadas),libres:actuaciones>0?Math.max(0,actuaciones-actuacionesUsadas):redondear(horas-usadas),periodo,esContrato:!!plan||horas>0||salidas>0||actuaciones>0};
   }).filter(s=>s.esContrato);
 }
 export async function controlCliente(clienteId,excluirId=null,fecha=new Date()) {
@@ -51,7 +61,8 @@ export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo
   const contrato=control.contratos.find(s=>String(s.id)===String(servicioId))||control.contratos[0],bono=control.bono;
   const tipoCobro=sinCargo?'Sin cargo':contrato&&!(preferencia==='Bono'&&bono?.libres>0)?'Contrato':bono?'Bono':'Facturable';
   const h=positivo(horas),s=tipoCobro==='Contrato'?contrato:null,plan=s?.plan;
-  const horasIncluidas=tipoCobro==='Contrato'?Math.min(h,Math.max(0,s.libres)):tipoCobro==='Bono'?(estado.modo==='gestion'?h:Math.min(h,bono.libres)):0;
+  const porActuacion=!!(s&&s.actuaciones>0),actuacionIncluida=porActuacion&&s.actuacionesUsadas<s.actuaciones;
+  const horasIncluidas=tipoCobro==='Contrato'?(porActuacion?(actuacionIncluida?h:0):Math.min(h,Math.max(0,s.libres))):tipoCobro==='Bono'?(estado.modo==='gestion'?h:Math.min(h,bono.libres)):0;
   const horasFacturables=sinCargo?0:redondear(h-horasIncluidas),salida=!!desplazamiento;
   const salidaIncluida=!!(s&&salida&&s.salidasUsadas<s.salidas),salidaFacturable=salida&&!sinCargo&&!salidaIncluida;
   const conContrato=!!control.tarifaContrato,porKm=esPorKm(desplazamiento),kms=porKm?positivo(km):0;
@@ -60,15 +71,15 @@ export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo
   const automaticas=[],nombrePlan=plan?[plan.tipo,plan.plan].filter(Boolean).join(' '):s?.Title;
   const agregar=(t,descripcion,cantidad,precio)=>{if(cantidad>0)automaticas.push({auto:true,actuacionId:t.id,referencia:t.referencia||'',descripcion,cantidad,precio,iva:t.iva});};
   if(actuacion){if(normalizar(actuacion.unidad)==='h'){
-    if(horasIncluidas)agregar(actuacion,`${actuacion.nombre} · ${decimal(horasIncluidas)} h incluidas en ${tipoCobro==='Bono'?'bono':nombrePlan}`,horasIncluidas,0);
+    if(horasIncluidas)agregar(actuacion,porActuacion?`${actuacion.nombre} · actuación ${s.actuacionesUsadas+1} de ${s.actuaciones} incluida en ${nombrePlan} (${s.periodo.etiqueta})`:`${actuacion.nombre} · ${decimal(horasIncluidas)} h incluidas en ${tipoCobro==='Bono'?'bono':nombrePlan}`,horasIncluidas,0);
     if(horasFacturables)agregar(actuacion,`${actuacion.nombre} · horas facturables`,horasFacturables,precioHora);
     if(sinCargo)agregar(actuacion,`${actuacion.nombre} · sin cargo`,h,0);
-  }else agregar(actuacion,actuacion.nombre,1,sinCargo||tipoCobro==='Bono'?0:precioTarifa(actuacion,conContrato));}
+  }else agregar(actuacion,actuacionIncluida?`${actuacion.nombre} · actuación ${s.actuacionesUsadas+1} de ${s.actuaciones} incluida`:actuacion.nombre,1,sinCargo||tipoCobro==='Bono'||actuacionIncluida?0:precioTarifa(actuacion,conContrato));}
   if(desplazamiento)agregar(desplazamiento,`${desplazamiento.nombre}${porKm?` · ${decimal(kms)} km`:''} · ${sinCargo?'sin cargo':salidaIncluida?`salida incluida (${s.salidasUsadas+1} de ${s.salidas} este ${s.periodo.etiqueta})`:'salida facturable'}`,porKm?kms:1,salidaFacturable?precioSalida:0);
   const manuales=lineas.filter(l=>!l.auto).map(l=>{const precio=l.precioSinCargo??l.precio;return {...l,precio:sinCargo?0:precio,...(sinCargo?{precioSinCargo:precio}:{})};});
   const todas=[...automaticas,...manuales],importeFacturable=sinCargo?0:redondear(todas.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));
   const conceptos=[];if(actuacion&&normalizar(actuacion.unidad)==='h'&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} h a ${moneda(precioHora)}/h`);
-  if(actuacion&&normalizar(actuacion.unidad)!=='h'&&!sinCargo&&tipoCobro!=='Bono'&&precioTarifa(actuacion,conContrato)>0)conceptos.push(`${actuacion.nombre} a ${moneda(precioTarifa(actuacion,conContrato))}`);
+  if(actuacion&&normalizar(actuacion.unidad)!=='h'&&!sinCargo&&tipoCobro!=='Bono'&&!actuacionIncluida&&precioTarifa(actuacion,conContrato)>0)conceptos.push(`${actuacion.nombre} a ${moneda(precioTarifa(actuacion,conContrato))}`);
   if(salidaFacturable&&precioSalida>0)conceptos.push(porKm?`${decimal(kms)} km a ${moneda(precioSalida)}/km`:`la salida a ${moneda(precioSalida)}`);
   const material=redondear(manuales.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));if(material>0)conceptos.push(`otras líneas por ${moneda(material)}`);
   const avisoFacturacion=importeFacturable>0?`Se facturarán ${conceptos.join(' y ')} (total ${moneda(importeFacturable)} sin IVA)`:'';
@@ -76,15 +87,15 @@ export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo
 }
 export function resumenCobro(a,importes=true){if(a.horasIncluidas===undefined)return '';return `${decimal(a.horasIncluidas)} h incluidas · ${decimal(a.horasFacturables)} h facturables · ${a.salida?(a.sinCargo?'salida sin cargo':a.salidaIncluida?'salida incluida':'salida facturable'):'sin desplazamiento'}${importes&&a.importeFacturable!==undefined?` · ${moneda(a.importeFacturable)} sin IVA`:''}`;}
 export function barra(pct){return `<progress class="${pct<75?'verde':pct<100?'ambar':'rojo'}" max="100" value="${Math.min(100,Math.max(0,pct))}" aria-label="Horas consumidas">${Math.round(pct)} %</progress>`;}
-export function tarjetaHoras(control,importes=true){const b=control.bono;return (b?`<article class="saldo"><h3>Bono ${b.n}: quedan ${decimal(b.libres)} h de ${decimal(b.total)} h</h3>${barra(b.pct)}<p>Compra: ${escapar(fecha(b.FechaCompra))}</p><small>${b.ligados.filter(a=>a.pendiente).length} albaranes pendientes de subir</small></article>`:'')+control.contratos.map(s=>{const nombre=s.plan?[s.plan.tipo,s.plan.plan].filter(Boolean).join(' '):s.Title;return `<article class="saldo"><h3>${escapar(nombre)}: ${s.horas||s.salidas?`${decimal(s.usadas)} de ${decimal(s.horas)} h · ${decimal(s.salidasUsadas)} de ${decimal(s.salidas)} salidas este ${escapar(s.periodo.etiqueta)}`:`sin horas incluidas${importes&&s.plan?.precioHora!=null?' · hora a '+moneda(s.plan.precioHora):''}${importes&&s.plan?.precioSalida!=null?' · salida a '+moneda(s.plan.precioSalida):''}`}</h3>${s.horas||s.salidas?barra(Math.max(s.horas?s.usadas/s.horas*100:0,s.salidas?s.salidasUsadas/s.salidas*100:0)):''}</article>`;}).join('');}
+export function tarjetaHoras(control,importes=true){const b=control.bono;return (b?`<article class="saldo"><h3>Bono ${b.n}: quedan ${decimal(b.libres)} h de ${decimal(b.total)} h</h3>${barra(b.pct)}<p>Compra: ${escapar(fecha(b.FechaCompra))}</p><small>${b.ligados.filter(a=>a.pendiente).length} albaranes pendientes de subir</small></article>`:'')+control.contratos.map(s=>{const nombre=s.plan?[s.plan.tipo,s.plan.plan].filter(Boolean).join(' '):s.Title;if(s.actuaciones>0)return `<article class="saldo"><h3>${escapar(nombre)}: ${decimal(s.actuacionesUsadas)} de ${decimal(s.actuaciones)} actuaciones este ${escapar(s.periodo.etiqueta)}</h3>${barra(s.actuacionesUsadas/s.actuaciones*100)}<small>Se renueva el ${escapar(fecha(s.periodo.fin))}. Las que no se usan no pasan al año siguiente.</small></article>`;return `<article class="saldo"><h3>${escapar(nombre)}: ${s.horas||s.salidas?`${decimal(s.usadas)} de ${decimal(s.horas)} h · ${decimal(s.salidasUsadas)} de ${decimal(s.salidas)} salidas este ${escapar(s.periodo.etiqueta)}`:`sin horas incluidas${importes&&s.plan?.precioHora!=null?' · hora a '+moneda(s.plan.precioHora):''}${importes&&s.plan?.precioSalida!=null?' · salida a '+moneda(s.plan.precioSalida):''}`}</h3>${s.horas||s.salidas?barra(Math.max(s.horas?s.usadas/s.horas*100:0,s.salidas?s.salidasUsadas/s.salidas*100:0)):''}</article>`;}).join('');}
 // Caja pequeña del control de horas (1.8.4): horas libres en grande, barra y «usadas X de Y h». El detalle, al abrirla.
-export function tarjetaMini(control){const b=control.bono,s=control.contratos.find(s=>s.horas>0)||control.contratos[0];
-  const d=b?{libres:b.libres,usadas:b.total-b.libres,total:b.total,etiqueta:'bono'}:s?{libres:s.libres,usadas:s.usadas,total:s.horas,etiqueta:'este '+s.periodo.etiqueta}:null;
+export function tarjetaMini(control){const b=control.bono,s=control.contratos.find(s=>s.horas>0)||control.contratos.find(s=>s.actuaciones>0)||control.contratos[0];
+  const d=b?{libres:b.libres,usadas:b.total-b.libres,total:b.total,etiqueta:'bono',u:'h'}:s?.actuaciones>0?{libres:s.actuacionesLibres,usadas:s.actuacionesUsadas,total:s.actuaciones,etiqueta:'este '+s.periodo.etiqueta,u:'act.'}:s?{libres:s.libres,usadas:s.usadas,total:s.horas,etiqueta:'este '+s.periodo.etiqueta,u:'h'}:null;
   if(!d||!d.total)return '<p class="mini-libres">Sin horas incluidas</p>';
   const pct=d.usadas/d.total*100,color=pct<75?'verde':pct<100?'ambar':'rojo';
-  return `<p class="mini-libres ${color}"><strong>${decimal(Math.max(0,d.libres))} h</strong> libres</p>${barra(pct)}<small>usadas ${decimal(d.usadas)} de ${decimal(d.total)} h · ${escapar(d.etiqueta)}</small>`;}
+  return `<p class="mini-libres ${color}"><strong>${decimal(Math.max(0,d.libres))} ${d.u}</strong> libres</p>${barra(pct)}<small>usadas ${decimal(d.usadas)} de ${decimal(d.total)} ${d.u} · ${escapar(d.etiqueta)}</small>`;}
 export function propuestaHoras(inicio,fin){if(!inicio||!fin)return 0;const minutos=t=>Number(t.slice(0,2))*60+Number(t.slice(3));let n=minutos(fin)-minutos(inicio);if(n<0)n+=1440;return Math.ceil(n/15)/4;}
-export function avisoHoras(control,tipo,h,servicioId){if(tipo==='Bono'&&estado.modo!=='gestion'&&control.bono&&h>=control.bono.libres)return 'Este trabajo agota el bono. Las horas que superen el saldo se facturarán aparte.';if(tipo==='Bono'&&control.bono&&h>=control.bono.libres)return `Este trabajo agota el bono. ${decimal(Math.max(0,h-control.bono.libres))} h pasan al bono siguiente; avisa a la oficina para renovarlo`;const s=control.contratos.find(s=>String(s.id)===String(servicioId));if(tipo==='Contrato'&&s&&h>s.libres)return `Se superan las horas del contrato en ${decimal(h-s.libres)} h: se facturarán aparte`;return '';}
+export function avisoHoras(control,tipo,h,servicioId){if(tipo==='Bono'&&estado.modo!=='gestion'&&control.bono&&h>=control.bono.libres)return 'Este trabajo agota el bono. Las horas que superen el saldo se facturarán aparte.';if(tipo==='Bono'&&control.bono&&h>=control.bono.libres)return `Este trabajo agota el bono. ${decimal(Math.max(0,h-control.bono.libres))} h pasan al bono siguiente; avisa a la oficina para renovarlo`;const s=control.contratos.find(s=>String(s.id)===String(servicioId))||(tipo==='Contrato'?control.contratos[0]:null);if(tipo==='Contrato'&&s?.actuaciones>0){if(s.actuacionesUsadas>=s.actuaciones)return `Ya ha usado las ${s.actuaciones} actuaciones de su año de contrato: se cobra a precio de contrato. Avisa al cliente para que lo renueve`;if(s.actuacionesUsadas===s.actuaciones-1)return `Es la última de sus ${s.actuaciones} actuaciones del año de contrato: avisa al cliente para que lo renueve`;return '';}if(tipo==='Contrato'&&s&&h>s.libres)return `Se superan las horas del contrato en ${decimal(h-s.libres)} h: se facturarán aparte`;return '';}
 
 async function controlLocal(clienteId,excluirId,fecha){
   const [cliente,planes,bonos,albaranes]=await Promise.all([obtener('clientes',clienteId),listar('planes'),listar('bonosLocales'),listar('albaranes')]);

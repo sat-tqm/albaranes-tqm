@@ -2,7 +2,7 @@ import { pedirSalida } from './dialogos.js';
 import { normalizarPerfil } from './permisos.js';
 import { CUENTA_DEMO, cuentaElegida, elegirSesion, cerrarSesionLocal, conexionCompartida } from './cuentas.js';
 import { estado } from './estado.js';
-import { obtener, listar, guardar, eliminar, reemplazarTablas, copia } from './db.js';
+import { obtener, listar, guardar, eliminar, reemplazarTablas, copia, aplicarTarifasGestion } from './db.js';
 import { generarPDF, nombrePDF } from './pdf.js';
 import { hoy, aviso } from './utilidades.js';
 
@@ -82,7 +82,33 @@ export async function graph(ruta,{method='GET',body,headers={}}={}){
 export async function paginas(ruta,opciones){const filas=[];while(ruta){const r=await graph(ruta,opciones);filas.push(...r.value);ruta=r['@odata.nextLink'];}return filas;}
 const enc=encodeURIComponent;
 function lista(c,n){if(!c.siteId||!c.listas[n])throw new Error('Configura el sitio y la lista '+n+' en Ajustes.');return `/sites/${enc(c.siteId)}/lists/${enc(c.listas[n])}`;}
-export function leerReglasCobro(ajustes){try{const a=ajustes.find(a=>a.Title==='ReglasCobro');const texto=typeof a?.ValorLargo==='string'&&a.ValorLargo.trim()?a.ValorLargo:a?.Valor;const reglas=JSON.parse(texto);if(reglas?.version!==1||!reglas.planes||typeof reglas.planes!=='object'||Array.isArray(reglas.planes)||Object.values(reglas.planes).some(p=>!p||typeof p!=='object'||Array.isArray(p)||['horas','salidas','precioHora','precioSalida'].some(k=>p[k]!=null&&(typeof p[k]!=='number'||!Number.isFinite(p[k])||p[k]<0))))return null;return reglas;}catch{return null;}}
+export function leerReglasCobro(ajustes){try{const a=ajustes.find(a=>a.Title==='ReglasCobro');const texto=typeof a?.ValorLargo==='string'&&a.ValorLargo.trim()?a.ValorLargo:a?.Valor;const reglas=JSON.parse(texto);if(reglas?.version!==1||!reglas.planes||typeof reglas.planes!=='object'||Array.isArray(reglas.planes)||Object.values(reglas.planes).some(p=>!p||typeof p!=='object'||Array.isArray(p)||['horas','salidas','actuaciones','precioHora','precioSalida'].some(k=>p[k]!=null&&(typeof p[k]!=='number'||!Number.isFinite(p[k])||p[k]<0))))return null;return reglas;}catch{return null;}}
+// Tarifas de Gestión (1.8.7): {version:1, categorias:[{id,nombre,uso,contrato,orden}], tarifas:[{id,categoriaId,nombre,referencia,precio,iva,unidad,zona,activa}]}.
+// Si algo no cuadra, null: el móvil sigue con sus tarifas.
+export function leerTarifasApp(ajustes){try{const a=ajustes.find(a=>a.Title==='TarifasApp');if(!a)return null;const d=JSON.parse(a.ValorLargo?.trim()?a.ValorLargo:a.Valor);
+  const num=v=>typeof v==='number'&&Number.isFinite(v),txt=v=>typeof v==='string';
+  if(d?.version!==1||!Array.isArray(d.categorias)||!Array.isArray(d.tarifas)||!d.categorias.length)return null;
+  const ids=new Set();for(const c of d.categorias){if(!c||!txt(c.id)||!c.id.trim()||ids.has(c.id)||!txt(c.nombre)||!c.nombre.trim()||!['manoObra','desplazamiento','otros'].includes(c.uso)||!num(c.orden))return null;ids.add(c.id);}
+  const tids=new Set();for(const t of d.tarifas){if(!t||!Number.isInteger(t.id)||t.id<=0||tids.has(t.id)||!ids.has(t.categoriaId)||!txt(t.nombre)||!t.nombre.trim()||!num(t.precio)||t.precio<0||!num(t.iva)||t.iva<0||t.iva>100||!txt(t.unidad)||!t.unidad.trim())return null;tids.add(t.id);}
+  return {categorias:d.categorias.map(c=>({id:c.id,nombre:c.nombre.trim(),uso:c.uso,contrato:c.contrato===true,orden:c.orden})),tarifas:d.tarifas.map(t=>({id:t.id,categoriaId:t.categoriaId,nombre:t.nombre.trim(),referencia:txt(t.referencia)?t.referencia:'',precio:t.precio,iva:t.iva,unidad:t.unidad.trim(),zona:txt(t.zona)?t.zona:'',activa:t.activa!==false}))};}catch{return null;}}
+// Arranque (1.8.7): el móvil sube UNA vez sus categorías y tarifas a Gestión (Ajustes «TarifasApp»), solo si Gestión aún no tiene.
+// Después se cambian solo en Gestión TQM › Configurar › Tarifas (administrador).
+export function tarifasParaGestion(categorias,tarifas){
+  const cats=categorias.map((c,i)=>({id:String(c.id),nombre:String(c.nombre||'').trim(),uso:['manoObra','desplazamiento','otros'].includes(c.uso)?c.uso:'otros',contrato:c.contrato===true,orden:Number.isFinite(Number(c.orden))?Number(c.orden):i}));
+  const ids=new Set(cats.map(c=>c.id)),n=v=>Number.isFinite(Number(v))?Math.max(0,Number(v)):0;
+  const lista=tarifas.filter(t=>ids.has(String(t.categoriaId))&&String(t.nombre||'').trim()).map(t=>({id:Number(t.id),categoriaId:String(t.categoriaId),nombre:String(t.nombre).trim(),referencia:String(t.referencia||''),precio:n(t.precio),iva:Math.min(100,n(t.iva??21)),unidad:String(t.unidad||'').trim()||'ud',zona:String(t.zona||''),activa:t.activa!==false}));
+  const datos={version:1,categorias:cats,tarifas:lista};
+  if(!leerTarifasApp([{Title:'TarifasApp',Valor:JSON.stringify(datos)}]))throw new Error('Las tarifas del móvil tienen datos que no se pueden enviar (revisa nombres, precios y unidades).');
+  return datos;}
+export async function enviarTarifasGestion(){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');const c=await config();if(c.demo)await prepararDemo();
+  const base=lista(c,'Ajustes'),ajustes=(await paginas(base+'/items?expand=fields')).map(x=>({...x.fields,id:String(x.id)}));
+  if(ajustes.some(a=>a.Title==='TarifasApp'&&String(a.ValorLargo||a.Valor||'').trim()))throw new Error('Gestión TQM ya tiene tarifas: no se envían las del móvil. Sincroniza para recibirlas.');
+  const empresa=await obtener('empresa',1),datos=tarifasParaGestion(empresa?.categoriasTarifa||[],await listar('actuaciones')),texto=JSON.stringify(datos);
+  const columnas=(await paginas(base+'/columns')).map(x=>x.name),largo=columnas.includes('ValorLargo');
+  if(!largo&&texto.length>255)throw new Error('Falta la columna ValorLargo en la lista Ajustes de Gestión TQM.');
+  const vacia=ajustes.find(a=>a.Title==='TarifasApp'),campos=largo?{Valor:'',ValorLargo:texto}:{Valor:texto};
+  if(vacia)await graph(base+'/items/'+enc(vacia.id)+'/fields',{method:'PATCH',body:campos});else await graph(base+'/items',{method:'POST',body:{fields:{Title:'TarifasApp',...campos}}});
+  await sincronizar();return {categorias:datos.categorias.length,tarifas:datos.tarifas.length};}
 export function leerTecnicosApp(ajustes){
   try{const a=ajustes.find(a=>a.Title==='TecnicosApp'),d=JSON.parse(a?.ValorLargo?.trim()?a.ValorLargo:a?.Valor),emails=new Set(),series=new Set();
     if(d?.version!==1||!Array.isArray(d.tecnicos))return null;
@@ -102,6 +128,7 @@ export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('
   const precio=Number(datos.Ajustes.find(a=>a.Title==='PrecioHora')?.Valor)||45;
   if(await config()!==c)throw new Error('La configuración cambió durante la actualización. Vuelve a actualizar.');
   await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:datos.Bonos,spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
+  await aplicarTarifasGestion(leerTarifasApp(datos.Ajustes));
   window.dispatchEvent(new Event('gestion-actualizada'));aviso('Datos de Gestión TQM actualizados.');
 }
 // forzar: lo pide el técnico con el botón Sincronizar; trae siempre los datos de Gestión (serie, clientes…) y muestra el error en vez de solo avisar.
@@ -196,7 +223,7 @@ export async function prepararDemo(){
   for(const [cliente,modalidad] of [['1','Estándar'],['2','Básico']])if(!d.Servicios.some(s=>s.ClienteLookupId===cliente&&s.TipoServicioLookupId==='10'&&s.Modalidad===modalidad)){const id=String(Math.max(0,...d.Servicios.map(s=>Number(s.id)||0))+1);d.Servicios.push({id,Title:'Sistemas '+modalidad,ClienteLookupId:cliente,Estado:'Activo',Modalidad:modalidad,TipoServicioLookupId:'10',Mantenimiento:true});}
   await guardar('demoGraph',d);
 }
-async function graphDemo(ruta,{method,body}){if(ruta.startsWith('/drives/demo-drive/'))ruta=ruta.replace('/drives/demo-drive/','/me/drive/');await prepararDemo();const d=await obtener('demoGraph','datos');const nombre=ruta.match(/\/lists\/([^/]+)/)?.[1];if(nombre){if(ruta.endsWith('/columns'))return {value:(nombre==='Servicios'?['HorasIncluidas','SalidasIncluidas','PeriodoHoras','Modalidad','TipoServicioLookupId','Mantenimiento']:nombre==='Albaranes'?['Servicio','TipoCobro','Origen','EnlacePDF','Actuacion','Salida','HorasFacturables','SalidaFacturable','ImporteFacturable']:[]).map(name=>name==='Servicio'?{name,lookup:{listId:'servicios'}}:{name})};if(method==='GET'){let items=d[nombre];const filtro=new URL(BASE+ruta).searchParams.get('$filter');if(filtro){const title=filtro.match(/fields\/Title eq '((?:''|[^'])*)'/)?.[1]?.replace(/''/g,"'");items=items.filter(a=>a.Title===title);}return {value:items.map(a=>({id:a.id,fields:a}))};}if(method==='POST'){const id=String(Math.max(0,...d[nombre].map(a=>Number(a.id)))+1);d[nombre].push({id,...body.fields});await guardar('demoGraph',d);return {id};}if(method==='PATCH'){const id=ruta.match(/\/items\/([^/]+)/)[1];Object.assign(d[nombre].find(a=>a.id===id),body);await guardar('demoGraph',d);return null;}}
+async function graphDemo(ruta,{method,body}){if(ruta.startsWith('/drives/demo-drive/'))ruta=ruta.replace('/drives/demo-drive/','/me/drive/');await prepararDemo();const d=await obtener('demoGraph','datos');const nombre=ruta.match(/\/lists\/([^/]+)/)?.[1];if(nombre){if(ruta.endsWith('/columns'))return {value:(nombre==='Servicios'?['HorasIncluidas','SalidasIncluidas','PeriodoHoras','Modalidad','TipoServicioLookupId','Mantenimiento']:nombre==='Albaranes'?['Servicio','TipoCobro','Origen','EnlacePDF','Actuacion','Salida','HorasFacturables','SalidaFacturable','ImporteFacturable']:nombre==='Ajustes'?['Valor','ValorLargo']:[]).map(name=>name==='Servicio'?{name,lookup:{listId:'servicios'}}:{name})};if(method==='GET'){let items=d[nombre];const filtro=new URL(BASE+ruta).searchParams.get('$filter');if(filtro){const title=filtro.match(/fields\/Title eq '((?:''|[^'])*)'/)?.[1]?.replace(/''/g,"'");items=items.filter(a=>a.Title===title);}return {value:items.map(a=>({id:a.id,fields:a}))};}if(method==='POST'){const id=String(Math.max(0,...d[nombre].map(a=>Number(a.id)))+1);d[nombre].push({id,...body.fields});await guardar('demoGraph',d);return {id};}if(method==='PATCH'){const id=ruta.match(/\/items\/([^/]+)/)[1];Object.assign(d[nombre].find(a=>a.id===id),body);await guardar('demoGraph',d);return null;}}
   if(ruta==='/me/drive')return {id:'demo-drive'};if(ruta.startsWith('/shares/'))return {id:'root',name:'Carpeta compartida de ejemplo',folder:{},parentReference:{driveId:'demo-drive'}};if(ruta==='/me/drive/root')return {...d.carpetas[0],parentReference:{driveId:'demo-drive'}};
   if(method==='PUT')return {id:'pdf',webUrl:'https://example.invalid/albaranes/'+enc(ruta.split('/').at(-2)||'demo.pdf')};
   if(ruta.endsWith('/children')){if(method==='POST'){const r={id:'folder-'+d.carpetas.length,name:body.name,folder:{},parent: ruta.match(/items\/([^/]+)/)?.[1]||'root'};d.carpetas.push(r);await guardar('demoGraph',d);return r;}const id=ruta.match(/items\/([^/]+)/)?.[1]||'root';return {value:d.carpetas.filter(f=>f.parent===id)};}

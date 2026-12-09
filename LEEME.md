@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.7
+
+- **Tarifas desde Gestión TQM.** Las tarifas y sus categorías se crean y cambian solo en Gestión TQM › Configurar › **Tarifas** (administrador). Esta pestaña está a la derecha de «Servicios y licencias». Al sincronizar, el móvil recibe las mismas categorías y tarifas. Conectada a Gestión, la pantalla Tarifas del móvil es de solo lectura. Si Gestión todavía no tiene tarifas, el móvil sigue con las suyas y muestra el botón **«Enviar mis tarifas a Gestión»**: sube una sola vez todas las categorías y tarifas del móvil. Si Gestión ya tiene tarifas, no deja enviarlas.
+- **Videovigilancia: actuaciones por año de contrato.** En Configurar › Albaranes de la app, la columna «Actuaciones al año» (por ejemplo, 10 para CCTV y CCTV + SIM) se cuenta desde la fecha de inicio del servicio y no se acumula. Cada albarán, en remoto o con visita, gasta 1 y no cobra mano de obra. La visita cobra la salida a precio de contrato. Gastadas las 10, se cobra a precio de contrato y la app avisa de que hay que pedir al cliente que renueve. Control de horas muestra «X act. libres».
+
 ## Novedades 1.8.6
 
 - **Tarifas con contrato en categorías propias:** «Actuaciones con contrato» y «Desplazamientos con contrato», junto a las normales. Cada tarifa tiene un solo precio. Al actualizar, cada tarifa que tenía «precio con contrato» se parte sola en dos (una en cada categoría); los albaranes ya hechos no cambian.
