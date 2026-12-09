@@ -52,6 +52,8 @@ function prepararActualizaciones(registro){
   let ultima=0;const buscar=()=>{if(Date.now()-ultima<20000)return;ultima=Date.now();registro.update().catch(()=>{});};buscar();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')buscar();});
   for(const ev of ['focus','pageshow','online'])window.addEventListener(ev,buscar);
+  // 1.8.14: correos de albaranes que no salieron por falta de cobertura
+  window.addEventListener('online',()=>import('./oficina.js').then(m=>m.enviarCorreosPendientes()).catch(()=>{}));setTimeout(()=>import('./oficina.js').then(m=>m.enviarCorreosPendientes()).catch(()=>{}),8000);
   setInterval(()=>{if(document.visibilityState==='visible')buscar();},5*60*1000);
 }
 arrancar();

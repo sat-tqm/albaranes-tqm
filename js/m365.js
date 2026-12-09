@@ -66,12 +66,12 @@ export async function desconectar(){
   if(accion==='microsoft'&&!c.demo&&msalApp&&account){sessionStorage.setItem('tqm-pedir-credenciales','1');cerrarSesionLocal({recargar:false});try{await msalApp.logoutRedirect({account,postLogoutRedirectUri:direccionApp()});}catch(e){location.reload();throw e;}}
   else cerrarSesionLocal();return true;
 }
-async function token(){if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');const activa=msalApp.getAllAccounts().find(a=>a.homeAccountId===cuenta().homeAccountId);if(!activa)throw new Error('Vuelve a entrar con Microsoft para sincronizar. Puedes seguir trabajando sin conexión.');try{return (await msalApp.acquireTokenSilent({scopes:scopes(),account:activa})).accessToken;}catch(e){if(e instanceof window.msal.InteractionRequiredAuthError){await msalApp.acquireTokenRedirect({scopes:scopes(),account:activa,state:location.hash});throw new Error('Completa el inicio de sesión.');}throw e;}}
-export async function graph(ruta,{method='GET',body,headers={}}={}){
+async function token(ambitos){if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');const activa=msalApp.getAllAccounts().find(a=>a.homeAccountId===cuenta().homeAccountId);if(!activa)throw new Error('Vuelve a entrar con Microsoft para sincronizar. Puedes seguir trabajando sin conexión.');try{return (await msalApp.acquireTokenSilent({scopes:ambitos||scopes(),account:activa})).accessToken;}catch(e){if(ambitos&&e instanceof window.msal.InteractionRequiredAuthError){const x=new Error('Falta el permiso para enviar correo desde la app (Ajustes › Microsoft 365).');x.sinPermiso=true;throw x;}if(e instanceof window.msal.InteractionRequiredAuthError){await msalApp.acquireTokenRedirect({scopes:scopes(),account:activa,state:location.hash});throw new Error('Completa el inicio de sesión.');}throw e;}}
+export async function graph(ruta,{method='GET',body,headers={},ambitos}={}){
   if((await config()).demo)return graphDemo(ruta,{method,body});
   const url=ruta.startsWith('https://')?new URL(ruta):new URL(BASE+ruta);
   if(url.origin!=='https://graph.microsoft.com'||!url.pathname.startsWith('/v1.0/'))throw new Error('Dirección Graph no permitida.');
-  const acceso=await token();
+  const acceso=await token(ambitos);
   for(let intento=0;intento<5;intento++){
     const r=await fetch(url,{method,headers:{Authorization:'Bearer '+acceso,...(body instanceof Blob?{'Content-Type':body.type||'application/octet-stream'}:body?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)});
     if([429,503].includes(r.status)&&intento<4){const retry=r.headers.get('Retry-After');const espera=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Math.max(0,Date.parse(retry)-Date.now())):1000*2**intento;await new Promise(ok=>setTimeout(ok,espera));continue;}
@@ -124,6 +124,15 @@ export async function guardarTarifaGestion(t){if(estado.modo!=='gestion')throw n
   const largo=(await paginas(base+'/columns')).some(x=>x.name==='ValorLargo');if(!largo&&texto.length>255)throw new Error('Falta la columna ValorLargo en la lista Ajustes de Gestión TQM.');
   await graph(base+'/items/'+enc(item.id)+'/fields',{method:'PATCH',body:largo?{Valor:'',ValorLargo:texto}:{Valor:texto}});
   await sincronizar();return id;}
+// 1.8.14: enviar el albarán por correo directamente desde la cuenta de Microsoft 365 (Mail.Send), sin abrir otra aplicación.
+const AMBITO_CORREO=['https://graph.microsoft.com/Mail.Send'];
+export async function puedeEnviarCorreo(){if(estado.modo!=='gestion')return false;const c=await config();if(c.demo)return true;if(!cuenta())return false;try{await token(AMBITO_CORREO);return true;}catch{return false;}}
+export async function permitirCorreo(){const c=await config();if(c.demo){aviso('En la demostración el correo ya está permitido.');return;}if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');const activa=msalApp.getAllAccounts().find(a=>a.homeAccountId===cuenta().homeAccountId);if(!activa)throw new Error('Vuelve a entrar con Microsoft.');await msalApp.acquireTokenRedirect({scopes:AMBITO_CORREO,account:activa,state:location.hash});}
+const base64=archivo=>new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>mal(r.error);r.readAsDataURL(archivo);});
+export async function enviarCorreoM365({para,cc,asunto,cuerpo,archivo}){const direcciones=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean).map(address=>({emailAddress:{address}}));
+  const mensaje={subject:asunto,body:{contentType:'Text',content:cuerpo},toRecipients:direcciones(para),ccRecipients:direcciones(cc),attachments:archivo?[{'@odata.type':'#microsoft.graph.fileAttachment',name:archivo.name,contentType:'application/pdf',contentBytes:await base64(archivo)}]:[]};
+  if((await config()).demo){await prepararDemo();const d=await obtener('demoGraph','datos');d.correos=[...(d.correos||[]),{asunto,para,cc,adjunto:archivo?.name||'',fecha:new Date().toISOString()}];await guardar('demoGraph',d);return;}
+  await graph('/me/sendMail',{method:'POST',body:{message:mensaje,saveToSentItems:true},ambitos:AMBITO_CORREO});}
 export function leerTecnicosApp(ajustes){
   try{const a=ajustes.find(a=>a.Title==='TecnicosApp'),d=JSON.parse(a?.ValorLargo?.trim()?a.ValorLargo:a?.Valor),emails=new Set(),series=new Set();
     if(d?.version!==1||!Array.isArray(d.tecnicos))return null;

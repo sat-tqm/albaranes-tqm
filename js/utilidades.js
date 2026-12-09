@@ -1,4 +1,4 @@
-export const VERSION='1.8.12';
+export const VERSION='1.8.14';
 export const moneda = valor => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(valor) || 0);
 export const decimal = valor => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(valor) || 0);
 export const hoy = () => { const f = new Date(); return `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`; };
@@ -20,7 +20,8 @@ export async function comprimirImagen(archivo, maximo=1600, calidad=.8) { if(!ar
 export function campo(nombre, etiqueta, valor='', tipo='text', extra='') { return `<div class="campo"><label for="${nombre}">${etiqueta}</label><input id="${nombre}" name="${nombre}" type="${tipo}" value="${escapar(valor)}" ${extra}></div>`; }
 export function area(nombre, etiqueta, valor='', extra='') { return `<div class="campo ancho"><label for="${nombre}">${etiqueta}</label><textarea id="${nombre}" name="${nombre}" ${extra}>${escapar(valor)}</textarea></div>`; }
 export function formularioDatos(form) { return Object.fromEntries(new FormData(form)); }
-export function insignia(estado) { return `<span class="insignia ${estado==='firmado'?'firmado':'pendiente'}">${estado==='firmado'?'Firmado':'Pendiente'}</span>`; }
+// 1.8.14: Pendiente · Firmado sin enviar · Envío pendiente · Enviado (acepta el albarán o solo su estado)
+export function insignia(x) { const a=typeof x==='object'&&x?x:{estado:x}; if(a.estado!=='firmado')return '<span class="insignia pendiente">Pendiente</span>'; const [clase,texto]=a.soloLectura||typeof x!=='object'?['firmado','Firmado']:a.enviadoOficina?['firmado','Enviado']:a.correoPendiente?['sin-enviar','Envío pendiente']:['sin-enviar','Firmado sin enviar']; return `<span class="insignia ${clase}">${texto}</span>`; }
 export function htmlTotales(lineas) {const t=totales(lineas);return `<div class="totales"><div class="total-fila"><span>Base imponible</span><span>${moneda(t.base)}</span></div>${Object.entries(t.tipos).map(([iva,v])=>`<div class="total-fila"><span>IVA ${decimal(iva)} %</span><span>${moneda(v)}</span></div>`).join('')}<div class="total-fila gran-total"><span>Total</span><span>${moneda(t.total)}</span></div></div>`;}
 export function csvFilas(texto) {
   const filas=[];let fila=[],valor='',comillas=false;

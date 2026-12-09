@@ -176,6 +176,9 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 /* 1.8.11: «+» flotante de nuevo cliente en Nuevo albarán, por encima de la barra de guardar */
 .fab[hidden]{display:none}.fab-cliente{bottom:calc(150px + env(safe-area-inset-bottom))}
 
-/* 1.8.12: «¿Qué trabajo es?» (clientes con CCTV) ocupa toda la fila, arriba del cobro */
-.campo-tipo-trabajo{grid-column:1/-1}
 fieldset.sin-borde{border:0;padding:0;margin:0;min-width:0}
+/* 1.8.14: etiqueta «Firmado sin enviar» y confirmación del correo */
+.insignia.sin-enviar{background:#FFF0DC;color:#8A4B00}
+.para-correo{margin:0 0 10px;overflow-wrap:anywhere}
+.correo-m365{margin-top:14px;border-top:1px solid #e2eaf0;padding-top:10px}
+.campo-contrato[hidden]{display:none}

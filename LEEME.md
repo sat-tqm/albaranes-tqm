@@ -350,6 +350,14 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.14
+
+- **CCTV en «Actuación».** En clientes con servicio de Videovigilancia, el desplegable «Actuación» trae, además de las tarifas normales, **«CCTV · usados X de 10»**. Por defecto sale la tarifa normal y la caja dice **«Nº de horas»**. Al elegir CCTV la caja pasa a **«Nº de servicios»** (1 por defecto, enteros): cada servicio descuenta uno de los 10 del año de contrato y los que pasen se cobran a precio de contrato, con aviso de renovar. Los demás clientes solo funcionan por horas.
+- Un servicio CCTV sin regla guardada en Gestión cuenta como 10 servicios al año, en la app y en Gestión, y cada albarán CCTV cuenta su Nº de servicios.
+- **Guardar o Firmar y enviar.** «Guardar» deja el albarán pendiente para seguir con él más tarde; «Firmar y enviar» lleva a la firma y, al confirmarla, abre directamente el envío. Un albarán pendiente ya no muestra «Enviar a la oficina».
+- **Etiquetas en la lista:** Pendiente · Firmado sin enviar · Envío pendiente · Enviado.
+- **Correo directo con Microsoft 365.** Con el permiso activado (Ajustes › Microsoft 365 › «Permitir enviar correo», una vez), el albarán se envía desde tu cuenta con la oficina en Para, el cliente en CC y el PDF adjunto, y queda en tus Enviados, sin abrir otras aplicaciones. Antes de enviar sale una ventanita para revisar las direcciones. Sin cobertura queda como «Envío pendiente» y sale solo al volver la conexión. Sin el permiso, todo funciona como antes.
+
 ## Novedades 1.8.12
 
 - **Clientes con CCTV: ¿horas o actuación?** En el albarán de un cliente con contrato por actuaciones (Videovigilancia), arriba del cobro sale «¿Qué trabajo es?» y hay que elegir. **Horas: trabajo normal** se cobra como cualquier trabajo, con sus otros contratos, su bono o facturable a precio de contrato, y no gasta actuaciones. **Actuación de CCTV** gasta una de las 10 del año. La opción enseña cuántas lleva usadas.
