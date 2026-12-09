@@ -93,7 +93,10 @@ export function leerTecnicosApp(ajustes){
   }catch{return null;}
 }
 export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');const c=await config();if(c.demo)await prepararDemo();const columnas={};for(const n of ['Clientes','Bonos','Albaranes','Servicios','Ajustes']){columnas[n]=(await paginas(lista(c,n)+'/columns')).flatMap(x=>x.lookup?[x.name,x.name+'LookupId']:[x.name]) /* Graph llama «Servicio» a la columna de búsqueda; su valor se escribe como «ServicioLookupId». */;}
+  await procesarClientes().catch(()=>{});
   const datos={};for(const n of ['Clientes','Bonos','Albaranes','Servicios','Ajustes'])datos[n]=(await paginas(lista(c,n)+'/items?expand=fields')).map(x=>({...x.fields,id:String(x.id)}));
+  // Clientes que aún no han llegado a Gestión: se mantienen en el móvil con sus cambios.
+  for(const t of await listar('colaClientes')){if(t.entorno!==(c.demo?'demo':c.siteId))continue;if(t.alta)datos.Clientes.push({...t.campos,id:t.id,Activo:true,pendiente:true});else{const x=datos.Clientes.find(y=>y.id===t.id);if(x)Object.assign(x,t.campos,{pendiente:true});}}
   // Tipos de servicio (TPV, Balanza…) para las etiquetas de color: la lista se lee por su nombre; si falla, la app los deduce.
   let tiposServicio={};try{tiposServicio=Object.fromEntries((await paginas(`/sites/${enc(c.siteId)}/lists/TiposServicio/items?expand=fields`)).filter(x=>x.fields?.Activo!==false).map(x=>[String(x.id),String(x.fields?.Title||'')]));}catch{tiposServicio={};}
   const precio=Number(datos.Ajustes.find(a=>a.Title==='PrecioHora')?.Valor)||45;
@@ -102,7 +105,7 @@ export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('
   window.dispatchEvent(new Event('gestion-actualizada'));aviso('Datos de Gestión TQM actualizados.');
 }
 // forzar: lo pide el técnico con el botón Sincronizar; trae siempre los datos de Gestión (serie, clientes…) y muestra el error en vez de solo avisar.
-export async function mantenimiento({forzar=false}={}){if(estado.modo!=='gestion')return;if(!cuenta()){if(forzar)throw new Error('Entra con tu cuenta de Microsoft para sincronizar con Gestión TQM.');return;}if(forzar&&!navigator.onLine)throw new Error('Sin conexión. Tus albaranes se subirán cuando vuelva la cobertura.');try{const m=await obtener('spMeta',1);if(navigator.onLine&&(forzar||!m||Date.now()-Date.parse(m.ultimaSincronizacion)>1800000))await sincronizar();await procesarCola();}catch(e){if(forzar)throw e;aviso(e.message,true);}}
+export async function mantenimiento({forzar=false}={}){if(estado.modo!=='gestion')return;if(!cuenta()){if(forzar)throw new Error('Entra con tu cuenta de Microsoft para sincronizar con Gestión TQM.');return;}if(forzar&&!navigator.onLine)throw new Error('Sin conexión. Tus albaranes se subirán cuando vuelva la cobertura.');try{const m=await obtener('spMeta',1);if(navigator.onLine&&(forzar||!m||Date.now()-Date.parse(m.ultimaSincronizacion)>1800000))await sincronizar();await procesarClientes();await procesarCola();}catch(e){if(forzar)throw e;aviso(e.message,true);}}
 
 export async function encolar(id){const c=await config(),a=await obtener('albaranes',id);if(!c.subirAGestion||!a?.spClienteId||a.estado!=='firmado')return;await guardar('colaSubida',{id:a.id,version:a.modificado,entorno:c.demo?'demo':c.siteId,intentos:0});await guardar('albaranes',{...a,estadoSubida:'Pendiente de subir',errorSubida:''});}
 export function camposSubida(a,c,columnas){
@@ -131,12 +134,52 @@ async function subirDocumento(a){const c=await config();if(a.spEntorno&&a.spEnto
   await guardar('albaranes',{...a,subidoEn:new Date().toISOString(),estadoSubida:'Subido a Gestión TQM',errorSubida:''});
 }
 export async function procesarCola(){if(navigator.locks)return navigator.locks.request('tqm-cola-subida',{ifAvailable:true},lock=>lock?procesarColaInterna():undefined);return procesarColaInterna();}
-async function procesarColaInterna(){if(estado.modo!=='gestion')return;if(procesando||(!navigator.onLine&&!(await config()).demo)||!cuenta()||!(await config()).subirAGestion)return;procesando=true;try{for(const tarea of await listar('colaSubida')){const a=await obtener('albaranes',tarea.id);if(!a||a.estado!=='firmado'||a.modificado!==tarea.version){await eliminar('colaSubida',tarea.id);continue;}try{const c=await config();if(tarea.entorno!==(c.demo?'demo':c.siteId))throw new Error('La subida pertenece a otra configuración.');await subirDocumento(a);await eliminar('colaSubida',tarea.id);}catch(e){const actual=await obtener('albaranes',a.id);await guardar('albaranes',{...actual,estadoSubida:'Error al subir (ver)',errorSubida:e.message});await guardar('colaSubida',{...tarea,intentos:tarea.intentos+1,error:e.message});}}}finally{procesando=false;window.dispatchEvent(new Event('subidas-actualizadas'));}}
+async function procesarColaInterna(){if(estado.modo!=='gestion')return;if(procesando||(!navigator.onLine&&!(await config()).demo)||!cuenta()||!(await config()).subirAGestion)return;procesando=true;try{await procesarClientes().catch(()=>{});for(const tarea of await listar('colaSubida')){let a=await obtener('albaranes',tarea.id);if(a?.spClienteId?.startsWith('tmp-')){const real=idClienteReal(a.spClienteId);if(real===a.spClienteId)continue;a={...a,spClienteId:real,clienteId:'sp-'+real};await guardar('albaranes',a);}if(!a||a.estado!=='firmado'||a.modificado!==tarea.version){await eliminar('colaSubida',tarea.id);continue;}try{const c=await config();if(tarea.entorno!==(c.demo?'demo':c.siteId))throw new Error('La subida pertenece a otra configuración.');await subirDocumento(a);await eliminar('colaSubida',tarea.id);}catch(e){const actual=await obtener('albaranes',a.id);await guardar('albaranes',{...actual,estadoSubida:'Error al subir (ver)',errorSubida:e.message});await guardar('colaSubida',{...tarea,intentos:tarea.intentos+1,error:e.message});}}}finally{procesando=false;window.dispatchEvent(new Event('subidas-actualizadas'));}}
 export async function subirArchivo(base,parentId,carpetas,nombre,blob){let id=parentId;for(const nombreCarpeta of carpetas){const padre=id?base+'/items/'+enc(id):base+'/root';let r;try{r=await graph(padre+':/'+enc(nombreCarpeta));}catch(e){if(e.status!==404)throw e;try{r=await graph(padre+'/children',{method:'POST',body:{name:nombreCarpeta,folder:{},'@microsoft.graph.conflictBehavior':'fail'}});}catch(error){if(error.status!==409)throw error;r=await graph(padre+':/'+enc(nombreCarpeta));}}if(!r.folder)throw new Error('La ruta contiene un archivo en lugar de una carpeta.');id=r.id;}
   return graph((id?base+'/items/'+enc(id):base+'/root')+':/'+enc(nombre)+':/content',{method:'PUT',body:blob});}
 export async function copiaOneDrive(){const c=await config();if(!c.carpetaOneDrive)throw new Error('Elige primero una carpeta de OneDrive.');return subirArchivo(c.carpetaOneDrive.driveId?'/drives/'+enc(c.carpetaOneDrive.driveId):'/me/drive',c.carpetaOneDrive.id,[],'albaranes-tqm-copia-'+hoy()+'.json',new Blob([JSON.stringify(await copia())],{type:'application/json'}));}
 
 // El simulador persiste separado de las listas reales y jamás hace solicitudes de red.
+// ---------- Clientes creados o corregidos desde la app (1.8.1) ----------
+// Se guardan al momento en el móvil y se suben a la lista Clientes de Gestión. Sin cobertura esperan en «colaClientes».
+// Un cliente nuevo tiene id «tmp-…» hasta que Gestión le da el suyo; sus albaranes esperan a ese id para subirse.
+// Solo se envían los campos que ha cambiado el técnico, para no pisar lo que la oficina haya cambiado en Gestión.
+// El nombre comercial de un cliente que ya existe solo se cambia en Gestión. Desde la app no se borran clientes.
+export const CAMPOS_CLIENTE_SP=['Title','NIF','Contacto','Telefono','Email','Localidad','Direccion','Notas'];
+const RENOMBRADOS='tqm-clientes-renombrados';
+const renombrados=()=>{try{return JSON.parse(localStorage.getItem(RENOMBRADOS)||'{}')||{};}catch{return {};}};
+export const idClienteReal=id=>renombrados()[id]||id;
+// (Un alta que ya llegó a Gestión no se vuelve a enviar aunque falle algo después: así no se duplican clientes.)
+export function cambiosCliente(actual,datos,nuevo){const r={};for(const k of CAMPOS_CLIENTE_SP){if(datos[k]===undefined||(!nuevo&&k==='Title'))continue;const v=String(datos[k]??'').trim();if(nuevo?v:v!==String(actual?.[k]??'').trim())r[k]=v;}return r;}
+export async function guardarClienteGestion(id,datos){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');
+  const c=await config(),entorno=c.demo?'demo':c.siteId,nuevo=!id;let actual=nuevo?null:await obtener('spClientes',id);if(!nuevo&&!actual)throw new Error('No se encuentra el cliente.');
+  const cambios=cambiosCliente(actual,datos,nuevo);
+  if(nuevo){if(!cambios.Title)throw new Error('El nombre del cliente es obligatorio.');id='tmp-'+crypto.randomUUID();const quien=cuenta()?.name||cuenta()?.username||'la app';cambios.Notas=[cambios.Notas,`Alta desde la app · ${quien} · ${new Date().toLocaleDateString('es-ES')}`].filter(Boolean).join('\n');actual={id,Activo:true};}
+  else if(!Object.keys(cambios).length)return {id,cambios};
+  const previa=await obtener('colaClientes',id);
+  await guardar('colaClientes',{id,alta:previa?previa.alta:nuevo,entorno,campos:{...(previa?.campos||{}),...cambios},error:''});
+  await guardar('spClientes',{...actual,...cambios,pendiente:true});
+  procesarClientes().catch(()=>{});return {id,cambios};}
+let procesandoClientes=false;
+export async function procesarClientes(){if(estado.modo!=='gestion'||procesandoClientes||!cuenta())return;const c=await config();if(!navigator.onLine&&!c.demo)return;
+  procesandoClientes=true;let hubo=false;try{if(c.demo)await prepararDemo();const base=lista(c,'Clientes'),cols=(await obtener('spMeta',1))?.columnas?.Clientes||[],entorno=c.demo?'demo':c.siteId;
+    const columnas=f=>Object.fromEntries(Object.entries(f).filter(([k])=>k==='Title'||!cols.length||cols.includes(k)));
+    for(const t of await listar('colaClientes')){if(t.entorno!==entorno)continue;hubo=true;
+      try{if(t.alta&&idClienteReal(t.id)!==t.id){await cambiarIdCliente(t,idClienteReal(t.id));}else if(t.alta){const r=await graph(base+'/items',{method:'POST',body:{fields:{...columnas(t.campos),...(!cols.length||cols.includes('Activo')?{Activo:true}:{})}}});await cambiarIdCliente(t,String(r.id));}
+        else{const f=columnas(t.campos);if(Object.keys(f).length)await graph(base+'/items/'+enc(t.id)+'/fields',{method:'PATCH',body:f});
+          const ahora=await obtener('colaClientes',t.id);if(ahora&&JSON.stringify(ahora.campos)!==JSON.stringify(t.campos))continue; // lo cambiaron mientras subía: va en la próxima vuelta
+          await eliminar('colaClientes',t.id);const x=await obtener('spClientes',t.id);if(x){delete x.pendiente;await guardar('spClientes',x);}}}
+      catch(e){const ahora=await obtener('colaClientes',t.id);if(ahora)await guardar('colaClientes',{...ahora,error:e.message});}}}
+  finally{procesandoClientes=false;if(hubo)window.dispatchEvent(new Event('clientes-actualizados'));}}
+// Gestión ya ha dado su id al cliente nuevo: se cambia en el móvil, en sus albaranes y en lo que quede por subir.
+async function cambiarIdCliente(tarea,real){const tmp=tarea.id;localStorage.setItem(RENOMBRADOS,JSON.stringify({...renombrados(),[tmp]:real}));
+  const x=await obtener('spClientes',tmp),ahora=await obtener('colaClientes',tmp);await eliminar('colaClientes',tmp);
+  const resto=ahora?Object.fromEntries(Object.entries(ahora.campos).filter(([k,v])=>tarea.campos[k]!==v)):{};
+  if(Object.keys(resto).length)await guardar('colaClientes',{id:real,alta:false,entorno:tarea.entorno,campos:resto,error:''});
+  if(x){await eliminar('spClientes',tmp);const y={...x,id:real};if(!Object.keys(resto).length)delete y.pendiente;await guardar('spClientes',y);}
+  // Sin tocar «modificado»: la cola de subida reconoce el albarán por esa marca.
+  for(const a of await listar('albaranes'))if(a.spClienteId===tmp)await guardar('albaranes',{...a,spClienteId:real,clienteId:a.clienteId==='sp-'+tmp?'sp-'+real:a.clienteId});}
+
 export async function prepararDemo(){
   const c=await config();if(!c.demo)return;for(const n of Object.keys(c.listas))c.listas[n]=n;c.siteId='demo';const fecha=hoy();let d=await obtener('demoGraph','datos');
   if(!d)d={id:'datos',Clientes:[{id:'1',Title:'Taller Ejemplo',NIF:'DEMO-1',Activo:true},{id:'2',Title:'Comercio Ejemplo',Activo:true},{id:'3',Title:'Oficina Ejemplo',Activo:true}],Bonos:[{id:'1',Title:'Bono 12 horas',ClienteLookupId:'1',HorasContratadas:12,FechaCompra:fecha,Estado:'Activo'}],Servicios:[],Albaranes:[],Ajustes:[{id:'1',Title:'PrecioHora',Valor:'45'}],carpetas:[{id:'root',name:'OneDrive de ejemplo',folder:{}}]};

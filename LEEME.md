@@ -1,4 +1,4 @@
-# Albaranes TQM · v1.8.0
+# Albaranes TQM · v1.8.1
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
@@ -339,3 +339,13 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Cada cliente ocupa una línea: nombre grande y sus servicios como etiquetas de color (dos y «+N»). Los colores son los mismos en Gestión TQM.
 - **Albaranes y Tarifas:** también en una línea, con el nombre grande; el número, la referencia y el IVA se ven al mantener pulsado.
 - Los tipos de servicio se leen de la lista TiposServicio de Gestión al actualizar (`js/servicios.js`). Pruebas: `pruebas/servicios-1.8.test.cjs`.
+
+## Novedades 1.8.1: clientes de Gestión desde el móvil y fotos
+
+- **Clientes:** botón **+ Nuevo** a la derecha del título. Conectada a Gestión TQM, el cliente se crea directamente en la lista Clientes de Gestión (activo, con «Alta desde la app · técnico · fecha» en Notas). Antes de crearlo avisa de clientes parecidos (mismo NIF, mismo teléfono o nombre parecido).
+- **Ficha:** al pulsar un cliente se abre su ficha de Gestión con 📞 Llamar, ✉ Email, 📍 Cómo llegar y + Albarán. Quien tenga el permiso «Clientes» en Técnicos de la app puede corregir NIF, teléfono, email, contacto, dirección, localidad y notas. El nombre comercial solo se cambia en Gestión. Desde la app no se borran clientes.
+- Solo se envían los campos cambiados, para no pisar lo que la oficina haya cambiado. Sin cobertura, los cambios esperan en el móvil (⏳) y se suben solos; un albarán con un cliente nuevo espera a que el cliente esté en Gestión.
+- **Nuevo albarán:** el buscador sale siempre; si no encuentra el cliente ofrece «+ Crear cliente «…»» con el nombre escrito. «+ Nuevo» va a la derecha de «Cliente *» y, al elegir el cliente, salen sus servicios con las etiquetas de color.
+- **Fotos:** dos botones: «📷 Hacer foto» abre la cámara y «📎 Elegir archivo» la galería o los archivos.
+- Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
+- Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.

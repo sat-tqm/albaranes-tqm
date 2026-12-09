@@ -101,3 +101,18 @@ body.en-entrada{padding-bottom:0;background:linear-gradient(145deg,#edf8fd,#fff 
 .fila-tarifa{min-height:52px;gap:10px}.fila-tarifa .fila-tarifa-precio small{display:inline}
 .encabezado-compacto{display:flex;justify-content:space-between;gap:8px}.encabezado-compacto .acciones{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.encabezado-compacto .acciones .btn{width:auto;min-height:38px;padding:6px 12px;font-size:.8rem}
 .encabezado-compacto .acciones{width:100%;flex-wrap:nowrap}.encabezado-compacto .acciones .btn{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 1.8.1 · Fotos: cámara o archivo */
+.botones-foto{display:flex;gap:10px;flex-wrap:wrap}.botones-foto .btn{flex:1 1 140px;justify-content:center;text-align:center;cursor:pointer}
+/* 1.8.1 · Clientes de Gestión desde el móvil */
+.encabezado-compacto .boton-nuevo{width:auto;flex:0 0 auto;align-self:center;min-height:42px;padding:8px 16px}
+.etiqueta-con-boton{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.enlace-boton{background:none;border:0;padding:6px 0;color:#1E73BE;font-weight:700;font-size:.9rem;cursor:pointer;min-height:36px}
+.crear-busqueda{margin-top:8px;width:100%;justify-content:flex-start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.servicios-elegido{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;min-height:24px}
+.ficha-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.acciones-rapidas{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0 0 16px}.acciones-rapidas .btn{width:100%;justify-content:center;text-align:center}
+.aviso-parecidos{background:#FFF7D6;border:1px solid #F0D27A;border-radius:12px;padding:10px 14px;margin-bottom:12px;color:#5c4500}.aviso-parecidos ul{margin:6px 0;padding-left:18px}.aviso-parecidos p{margin:4px 0}
+.campos .nota.ancho{grid-column:1/-1;margin:-6px 0 4px}
+.dialogo-cliente{max-height:90vh;overflow:auto}
+.campo input[readonly]{background:#f1f4f7;color:#5d7081;border-color:#dfe6ec}
+.albaran-compacto .etiqueta-con-boton #nuevo-cliente{position:static;padding:4px 0;font-size:.95rem}
