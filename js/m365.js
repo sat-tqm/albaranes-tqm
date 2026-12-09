@@ -109,6 +109,21 @@ export async function enviarTarifasGestion(){if(estado.modo!=='gestion')throw ne
   const vacia=ajustes.find(a=>a.Title==='TarifasApp'),campos=largo?{Valor:'',ValorLargo:texto}:{Valor:texto};
   if(vacia)await graph(base+'/items/'+enc(vacia.id)+'/fields',{method:'PATCH',body:campos});else await graph(base+'/items',{method:'POST',body:{fields:{Title:'TarifasApp',...campos}}});
   await sincronizar();return {categorias:datos.categorias.length,tarifas:datos.tarifas.length};}
+// 1.8.12: un responsable con permiso de tarifas cambia una tarifa desde el móvil; se guarda en Gestión (Ajustes «TarifasApp»)
+// leyendo antes lo último que hay allí, para no pisar cambios de otros, y luego se sincroniza.
+export async function guardarTarifaGestion(t){if(estado.modo!=='gestion')throw new Error('Selecciona el modo Conectada a Gestión TQM.');const c=await config();if(c.demo)await prepararDemo();
+  if(!c.demo&&!navigator.onLine)throw new Error('Sin conexión: las tarifas se guardan en Gestión TQM, prueba cuando haya cobertura.');
+  const base=lista(c,'Ajustes'),ajustes=(await paginas(base+'/items?expand=fields')).map(x=>({...x.fields,id:String(x.id)})),item=ajustes.find(a=>a.Title==='TarifasApp'),d=leerTarifasApp(ajustes);
+  if(!item||!d)throw new Error('Gestión TQM todavía no tiene tarifas.');
+  if(!d.categorias.some(x=>x.id===String(t.categoriaId)))throw new Error('Esa categoría ya no existe en Gestión TQM. Sincroniza y vuelve a intentarlo.');
+  const previa=d.tarifas.find(x=>x.id===Number(t.id)),id=previa?previa.id:Math.max(1000,...d.tarifas.map(x=>x.id))+1;
+  const nueva={id,categoriaId:String(t.categoriaId),nombre:String(t.nombre||'').trim(),referencia:String(t.referencia||''),precio:Math.max(0,Number(t.precio)||0),iva:Math.min(100,Math.max(0,Number(t.iva)||0)),unidad:String(t.unidad||'').trim(),zona:String(t.zona||''),activa:t.activa!==false};
+  if(d.tarifas.some(x=>x.id!==id&&x.categoriaId===nueva.categoriaId&&x.nombre.toLocaleLowerCase('es')===nueva.nombre.toLocaleLowerCase('es')))throw new Error('Ya hay una tarifa con ese nombre en esa categoría.');
+  const datos={version:1,categorias:d.categorias,tarifas:previa?d.tarifas.map(x=>x.id===id?nueva:x):[...d.tarifas,nueva]},texto=JSON.stringify(datos);
+  if(!leerTarifasApp([{Title:'TarifasApp',Valor:texto}]))throw new Error('Revisa el nombre, el precio y la unidad.');
+  const largo=(await paginas(base+'/columns')).some(x=>x.name==='ValorLargo');if(!largo&&texto.length>255)throw new Error('Falta la columna ValorLargo en la lista Ajustes de Gestión TQM.');
+  await graph(base+'/items/'+enc(item.id)+'/fields',{method:'PATCH',body:largo?{Valor:'',ValorLargo:texto}:{Valor:texto}});
+  await sincronizar();return id;}
 export function leerTecnicosApp(ajustes){
   try{const a=ajustes.find(a=>a.Title==='TecnicosApp'),d=JSON.parse(a?.ValorLargo?.trim()?a.ValorLargo:a?.Valor),emails=new Set(),series=new Set();
     if(d?.version!==1||!Array.isArray(d.tecnicos))return null;

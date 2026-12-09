@@ -57,9 +57,11 @@ export async function controlCliente(clienteId,excluirId=null,fecha=new Date()) 
 // Precio de una tarifa: el «con contrato» si el cliente tiene servicio contratado y la tarifa lo tiene; si no, el normal.
 export const precioTarifa=(t,conContrato)=>conContrato&&tieneValor(t?.precioContrato)?positivo(t.precioContrato):positivo(t?.precio);
 export const esPorKm=t=>normalizar(t?.unidad)==='km';
-export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo=false,servicioId,preferencia,lineas=[],km=0}){
-  const contrato=control.contratos.find(s=>String(s.id)===String(servicioId))||control.contratos[0],bono=control.bono;
-  const tipoCobro=sinCargo?'Sin cargo':contrato&&!(preferencia==='Bono'&&bono?.libres>0)?'Contrato':bono?'Bono':'Facturable';
+export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo=false,servicioId,preferencia,tipoTrabajo,lineas=[],km=0}){
+  // 1.8.12: cliente con contrato por actuaciones (CCTV): «Actuacion» gasta una de las del año; «Normal» = trabajo de otra cosa (sus otros contratos, bono o facturable).
+  const candidatos=tipoTrabajo==='Normal'?control.contratos.filter(s=>!(s.actuaciones>0)):tipoTrabajo==='Actuacion'?control.contratos.filter(s=>s.actuaciones>0):control.contratos;
+  const contrato=candidatos.find(s=>String(s.id)===String(servicioId))||candidatos[0],bono=control.bono;
+  const tipoCobro=sinCargo?'Sin cargo':contrato&&(tipoTrabajo==='Actuacion'||!(preferencia==='Bono'&&bono?.libres>0))?'Contrato':bono?'Bono':'Facturable';
   const h=positivo(horas),s=tipoCobro==='Contrato'?contrato:null,plan=s?.plan;
   const porActuacion=!!(s&&s.actuaciones>0),actuacionIncluida=porActuacion&&s.actuacionesUsadas<s.actuaciones;
   const horasIncluidas=tipoCobro==='Contrato'?(porActuacion?(actuacionIncluida?h:0):Math.min(h,Math.max(0,s.libres))):tipoCobro==='Bono'?(estado.modo==='gestion'?h:Math.min(h,bono.libres)):0;

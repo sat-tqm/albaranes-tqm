@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.12
+
+- **Clientes con CCTV: ¿horas o actuación?** En el albarán de un cliente con contrato por actuaciones (Videovigilancia), arriba del cobro sale «¿Qué trabajo es?» y hay que elegir. **Horas: trabajo normal** se cobra como cualquier trabajo, con sus otros contratos, su bono o facturable a precio de contrato, y no gasta actuaciones. **Actuación de CCTV** gasta una de las 10 del año. La opción enseña cuántas lleva usadas.
+- **Tarifas: abrir la ficha.** Al tocar una tarifa se abre su detalle. Una cuenta con perfil **Responsable** y permiso de Tarifas puede cambiarla o crear una nueva desde el móvil: se guarda en Gestión TQM (lo último que haya allí, sin pisar otros cambios) y llega a todos los móviles. Los técnicos la ven en solo lectura. Hace falta conexión.
+
 ## Novedades 1.8.11
 
 - **Nuevo cliente con «+» flotante.** Con el panel de clientes abierto en Nuevo albarán aparece un «+» flotante, que sigue visible aunque te desplaces, para dar de alta un cliente. Al cerrar el panel o elegir un cliente desaparece.
