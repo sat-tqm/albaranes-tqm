@@ -180,5 +180,5 @@ fieldset.sin-borde{border:0;padding:0;margin:0;min-width:0}
 /* 1.8.14: etiqueta «Firmado sin enviar» y confirmación del correo */
 .insignia.sin-enviar{background:#FFF0DC;color:#8A4B00}
 .para-correo{margin:0 0 10px;overflow-wrap:anywhere}
-.correo-m365{margin-top:14px;border-top:1px solid #e2eaf0;padding-top:10px}
+.correo-m365{margin-top:14px;border-top:1px solid #e2eaf0;padding-top:10px}.correo-m365 [hidden]{display:none!important}.error-correo{color:#b42318}.admin-correo{margin-top:10px}.admin-correo summary{cursor:pointer;font-weight:600;color:var(--color-secondary)}
 .campo-contrato[hidden]{display:none}

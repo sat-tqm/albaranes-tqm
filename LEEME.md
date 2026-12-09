@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.15
+
+- Ajustes › Microsoft 365 › «Permitir enviar correo»: el botón responde al momento («Abriendo Microsoft…») y muestra el motivo si falla.
+- Nuevo enlace «Abrir aprobación» / «Copiar enlace» para que la cuenta de administrador global apruebe Mail.Send para todos los técnicos.
+
 ## Novedades 1.8.14
 
 - **CCTV en «Actuación».** En clientes con servicio de Videovigilancia, el desplegable «Actuación» trae, además de las tarifas normales, **«CCTV · usados X de 10»**. Por defecto sale la tarifa normal y la caja dice **«Nº de horas»**. Al elegir CCTV la caja pasa a **«Nº de servicios»** (1 por defecto, enteros): cada servicio descuenta uno de los 10 del año de contrato y los que pasen se cobran a precio de contrato, con aviso de renovar. Los demás clientes solo funcionan por horas.
