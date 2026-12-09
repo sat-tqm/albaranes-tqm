@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.16
+
+- Ajustes › Microsoft 365: el estado del correo sale en verde («Activado») o en rojo («Sin activar»).
+
 ## Novedades 1.8.15
 
 - Ajustes › Microsoft 365 › «Permitir enviar correo»: el botón responde al momento («Abriendo Microsoft…») y muestra el motivo si falla.
