@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.22
+
+- Cliente con contrato (Bono…) sin tarifas «con contrato»: «Actuación» y «Desplazamiento» ofrecen las normales, con la primera actuación ya elegida, y avisan de revisar las tarifas en Gestión TQM. Nunca un desplegable vacío.
+
 ## Novedades 1.8.21
 
 - Ajustes › Microsoft 365: «Nombre de este dispositivo» (se propone el del teléfono y se puede cambiar por un apodo). Viaja en las Notas del albarán subido a Gestión.
