@@ -32,7 +32,8 @@ export async function editor(el,parametro){
   const form=el.querySelector('form'),selector=el.querySelector('#clienteId');let seleccionado=a.spClienteId?'sp-'+a.spClienteId:String(a.clienteId||'');let control={bono:null,contratos:[]},revisionSaldo=0,cargandoControl=false,recalcular=()=>{};
   let elegirZona=!a.desplazamientoId&&!(original&&!duplicado);
   // 1.8.6: las líneas de tarifa con precio «con contrato» siguen siempre al cliente elegido (se define tras pintarLineas).
-  let ajustarPreciosCliente=()=>{},repreciar=!(original&&!duplicado),actuacionElegida=!!a.actuacionId;
+  // 1.8.23: también al reabrir un albarán sin firmar: solo los firmados conservan la tarifa con la que se hicieron.
+  let ajustarPreciosCliente=()=>{},repreciar=!(original&&!duplicado)||original.estado!=='firmado',actuacionElegida=!!a.actuacionId;
   form.addEventListener('change',e=>{if(e.target.name==='actuacionId')actuacionElegida=true;});
   const actualizarControl=async()=>{
     const turno=++revisionSaldo,cobro=el.querySelector('#control-horas');
@@ -48,7 +49,7 @@ export async function editor(el,parametro){
       const listaAct=activas.filter(t=>uso(t)==='manoObra'&&(deGrupo(t)||guardada(t))),listaDesp=activas.filter(t=>uso(t)==='desplazamiento'&&(deGrupo(t)||guardada(t)));
       // 1.8.14: cliente con servicio CCTV: «Actuación» ofrece también CCTV (se computa en Nº de servicios). Por defecto, la normal.
       const cctv=control.contratos.find(c=>c.actuaciones>0),nombreCctv=cctv?(cctv.plan?.plan||cctv.Modalidad||'CCTV'):'';
-      let actElegida=cctv&&(prev.actuacion==='cctv'||(prev.actuacion===undefined&&!repreciar&&a.tipoTrabajo==='Actuacion'))?'cctv':fijar(prev.actuacion==='cctv'?undefined:prev.actuacion??a.actuacionId,'manoObra');if(actElegida!=='cctv'&&!listaAct.some(t=>String(t.id)===String(actElegida)))actElegida=listaAct[0]?.id;
+      let actElegida=cctv&&(prev.actuacion==='cctv'||(prev.actuacion===undefined&&!!original&&!duplicado&&a.tipoTrabajo==='Actuacion'))?'cctv':fijar(prev.actuacion==='cctv'?undefined:prev.actuacion??a.actuacionId,'manoObra');if(actElegida!=='cctv'&&!listaAct.some(t=>String(t.id)===String(actElegida)))actElegida=listaAct[0]?.id;
       const desplElegido=elegirZona&&porZona?porZona.id:fijar(prev.desplazamiento??a.desplazamientoId,'desplazamiento');elegirZona=false;
       if(sinEquivalente.length)aviso(`No hay ${sinEquivalente.map(n=>'«'+n+'»').join(' ni ')} en las tarifas ${control.tarifaContrato?'con':'sin'} contrato: elige otra.`,true);
       const contratoTexto=control.tarifaContrato?`<p class="nota nota-contrato">Tarifa con contrato${control.servicioContratado?.length?' ('+escapar(control.servicioContratado.join(', '))+')':''}${porZona?' · desplazamiento de su zona: '+escapar(porZona.zona):''}</p>${faltaGrupo('manoObra')||faltaGrupo('desplazamiento')?'<p class="nota">No hay tarifas con contrato para '+[faltaGrupo('manoObra')?'actuaciones':'',faltaGrupo('desplazamiento')?'desplazamientos':''].filter(Boolean).join(' ni ')+': se muestran las normales. Revisa las tarifas con contrato en Gestión TQM.</p>':''}`:(porZona?`<p class="nota nota-contrato">Desplazamiento de su zona: ${escapar(porZona.zona)}</p>`:'');

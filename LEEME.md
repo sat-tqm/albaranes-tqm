@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.23
+
+- Al reabrir un albarán sin firmar de un cliente con contrato, «Actuación» solo ofrece las tarifas con contrato (la guardada pasa a su equivalente con contrato). Solo los firmados conservan la tarifa con la que se hicieron.
+
 ## Novedades 1.8.22
 
 - Cliente con contrato (Bono…) sin tarifas «con contrato»: «Actuación» y «Desplazamiento» ofrecen las normales, con la primera actuación ya elegida, y avisan de revisar las tarifas en Gestión TQM. Nunca un desplegable vacío.
