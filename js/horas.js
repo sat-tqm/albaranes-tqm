@@ -47,7 +47,7 @@ export async function controlCliente(clienteId,excluirId=null,fecha=new Date()) 
   const local=locales.filter(a=>a.id!==excluirId&&String(a.spClienteId)===String(clienteId));
   const sustituidos=new Set(local.filter(a=>a.spAlbaranId).map(a=>String(a.spAlbaranId)));
   const excluido=locales.find(a=>a.id===excluirId);if(excluido?.spAlbaranId)sustituidos.add(String(excluido.spAlbaranId));
-  const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))).concat(local.map(a=>({id:'local-'+a.id,Title:a.numero,Fecha:a.fecha,Horas:a.horasComputar||0,Salida:!!a.salida,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
+  const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))).concat(local.map(a=>({id:'local-'+a.id,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.horasComputar||0,Salida:!!a.salida,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
   const b=bonos.filter(b=>String(b.ClienteLookupId)===String(clienteId)&&normalizar(b.Estado)!=='cerrado').sort((a,b)=>String(b.FechaCompra).localeCompare(String(a.FechaCompra))||Number(b.id)-Number(a.id))[0];
   // Tarifa con contrato (1.8.3): cualquier servicio contratado (TPV, Balanza, Básico, Estándar o Bono) da el precio «con contrato» en lo que no esté incluido.
   const servicioContratado=etiquetasCliente(clienteId,servicios,bonos,meta?.tiposServicio||{});
@@ -108,7 +108,7 @@ export function avisoHoras(control,tipo,h,servicioId){if(tipo==='Bono'&&estado.m
 async function controlLocal(clienteId,excluirId,fecha){
   const [cliente,planes,bonos,albaranes]=await Promise.all([obtener('clientes',clienteId),listar('planes'),listar('bonosLocales'),listar('albaranes')]);
   if(!cliente)return {bono:null,contratos:[],documentos:[]};
-  const documentos=albaranes.filter(a=>a.id!==excluirId&&!a.spClienteId&&a.clienteId===cliente.id&&(!a.espacio||estado.modo!=='carpeta'||a.espacio===estado.espacio)).map(a=>({id:a.uid,Title:a.numero,Fecha:a.fecha,Horas:a.tipoCobro==='Sin cargo'?0:a.horasComputar||0,Salida:a.tipoCobro!=='Sin cargo'&&!!a.salida,ServicioLookupId:cliente.uid,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null}));
+  const documentos=albaranes.filter(a=>a.id!==excluirId&&!a.spClienteId&&a.clienteId===cliente.id&&(!a.espacio||estado.modo!=='carpeta'||a.espacio===estado.espacio)).map(a=>({id:a.uid,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.tipoCobro==='Sin cargo'?0:a.horasComputar||0,Salida:a.tipoCobro!=='Sin cargo'&&!!a.salida,ServicioLookupId:cliente.uid,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null}));
   const plan=planes.find(p=>p.id===cliente.planId&&p.activo),periodo=periodoHoras(cliente.periodo||plan?.periodo||'Mensual',fecha),ligados=documentos.filter(a=>a.Fecha>=periodo.inicio&&a.Fecha<periodo.fin);
   const horas=tieneValor(cliente.horasIncluidas)?positivo(cliente.horasIncluidas):positivo(plan?.horas),salidas=tieneValor(cliente.salidasIncluidas)?positivo(cliente.salidasIncluidas):positivo(plan?.salidas),usadas=ligados.reduce((n,a)=>n+positivo(a.Horas),0),salidasUsadas=ligados.filter(a=>a.Salida).length;
   const contratos=plan&&!plan.bono||horas||salidas?[{id:cliente.uid,Title:plan?.nombre||'Condiciones propias',plan:plan?{...plan,plan:plan.nombre}:null,horas,salidas,usadas,salidasUsadas,libres:redondear(horas-usadas),periodo}]:[];

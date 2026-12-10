@@ -350,6 +350,12 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.20
+
+- Conectada a Gestión con cuenta: los albaranes guardados son «Borrador» sin número; el número se asigna al firmar, consultando antes Gestión, para que dos móviles con la misma cuenta no repitan números.
+- La lista muestra también los albaranes enviados desde otro dispositivo de la misma cuenta (📱, solo lectura, con enlace al PDF).
+- Icono ☁ cuando el albarán se ha subido bien a Gestión; ⚠ solo si falta subirlo o hay error.
+
 ## Novedades 1.8.19
 
 - Correo directo: ya no sale el error «Unexpected end of JSON input» tras enviar; el albarán queda marcado como Enviado.

@@ -45,15 +45,12 @@ async function guardarAlbaranInterno(datos){
   clientes.onsuccess=()=>{if(!clientes.result){fallo=new Error('El cliente ya no existe. Selecciona otro cliente.');tx.abort();return;}
     const documento={...datos,clienteId:datos.spClienteId?null:Number(datos.clienteId),clienteSnapshot:datos.spClienteId?{nombre:clientes.result.Title||'',cif:clientes.result.NIF||'',direccion:clientes.result.Direccion||'',poblacion:clientes.result.Localidad||'',telefono:clientes.result.Telefono||'',email:clientes.result.Email||'',contacto:clientes.result.Contacto||''}:{...clientes.result},modificado:new Date().toISOString()};
     const escribir=()=>{const r=tx.objectStore('albaranes').put(documento);r.onsuccess=()=>{id=r.result;};};
-    if(documento.id){const r=tx.objectStore('albaranes').get(documento.id);r.onsuccess=()=>{if(!r.result || r.result.modificado!==documento.modificadoOriginal){fallo=new Error('El albarán ha cambiado en otra pestaña. Vuelve a abrirlo antes de editar.');tx.abort();return;}delete documento.modificadoOriginal;documento.numero=r.result.numero;documento.creado=r.result.creado;documento.estado='pendiente';documento.firma=null;documento.estadoSubida=documento.spAlbaranId?'Pendiente de firma':undefined;tx.objectStore('colaSubida').delete(documento.id);escribir();};}
+    if(documento.id){const r=tx.objectStore('albaranes').get(documento.id);r.onsuccess=()=>{if(!r.result || r.result.modificado!==documento.modificadoOriginal){fallo=new Error('El albarán ha cambiado en otra pestaña. Vuelve a abrirlo antes de editar.');tx.abort();return;}delete documento.modificadoOriginal;if(r.result.numero)documento.numero=r.result.numero;else delete documento.numero;documento.creado=r.result.creado;documento.estado='pendiente';documento.firma=null;documento.estadoSubida=documento.spAlbaranId?'Pendiente de firma':undefined;tx.objectStore('colaSubida').delete(documento.id);escribir();};}
     else {const r=tx.objectStore('empresa').get(1);r.onsuccess=()=>{const e=r.result;documento.firmaTecnico=firmaDeTecnico(e,documento.tecnico);delete documento.modificadoOriginal;if(estado.cuenta&&estado.modo==='gestion'){
         const meta=tx.objectStore('spMeta').get(1);meta.onsuccess=()=>{const tecnico=meta.result?.tecnicosApp?.tecnicos?.find(t=>t.email.toLowerCase()===estado.cuenta.email.toLowerCase()&&t.activo);
           if(!tecnico||!/^[A-Z0-9]{1,12}$/.test(tecnico.serie)){fallo=new Error(AVISO_SERIE);tx.abort();return;}
           documento.tecnico=tecnico.nombre;documento.firmaTecnico=e.firmaTecnico||'';
-          const locales=tx.objectStore('albaranes').getAll();locales.onsuccess=()=>{const remotos=tx.objectStore('spAlbaranes').getAll();remotos.onsuccess=()=>{
-            const {prefijo,n,numero}=numeroMensual(tecnico.serie,documento.fecha,[...locales.result.map(a=>a.numero),...remotos.result.map(a=>a.Title)],e.contadores);
-            e.contadores={...(e.contadores||{}),[prefijo]:n+1};if(e.serie===tecnico.serie)e.siguienteNumero=Math.max(e.siguienteNumero,n+1);tx.objectStore('empresa').put(e);documento.numero=numero;documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';escribir();
-          };};};return;
+          delete documento.numero;documento.creado=documento.modificado;documento.firma=null;documento.estado='pendiente';escribir();};return;
       }
       const propia=estado.modo==='carpeta'||estado.cuenta?null:serieDeTecnico(e,documento.tecnico);
       if(propia&&propia!==e.serie){
@@ -65,15 +62,22 @@ async function guardarAlbaranInterno(datos){
   };
   try{await terminado;}catch(error){throw fallo||new Error(error?.name==='ConstraintError'?'La numeración ya existe. Revisa la serie y el siguiente número en Ajustes.':error.message);}return id;
 }
-export async function firmarAlbaran(id,firma,version){exigirPermiso('albaranes',await obtener('albaranes',id));return bloqueoDatos(()=>bloqueoSubida(async()=>{await firmarAlbaranInterno(id,firma,version);marcarCambio();}));}
-async function firmarAlbaranInterno(id,firma,version){
-  const tx=conexion.transaction(['albaranes','ajustesM365','colaSubida'],'readwrite'),terminado=fin(tx);let fallo;
+export async function firmarAlbaran(id,firma,version,opciones={}){exigirPermiso('albaranes',await obtener('albaranes',id));return bloqueoDatos(()=>bloqueoSubida(async()=>{await firmarAlbaranInterno(id,firma,version,opciones);marcarCambio();}));}
+async function firmarAlbaranInterno(id,firma,version,{numerosExtra=[]}={}){
+  const tx=conexion.transaction(['albaranes','ajustesM365','colaSubida','empresa','spMeta','spAlbaranes'],'readwrite'),terminado=fin(tx);let fallo;
   const r=tx.objectStore('albaranes').get(Number(id));
   r.onsuccess=()=>{const a=r.result;if(!a||a.modificado!==version){fallo=new Error('El albarán ha cambiado. Ábrelo de nuevo antes de firmar.');tx.abort();return;}
-    const c=tx.objectStore('ajustesM365').get(1);c.onsuccess=()=>{const configuracion=c.result,modificado=new Date().toISOString(),subir=estado.modo==='gestion'&&configuracion?.subirAGestion&&a.spClienteId;
+    const firmar=()=>{const c=tx.objectStore('ajustesM365').get(1);c.onsuccess=()=>{const configuracion=c.result,modificado=new Date().toISOString(),subir=estado.modo==='gestion'&&configuracion?.subirAGestion&&a.spClienteId;
       tx.objectStore('albaranes').put({...a,firma,estado:'firmado',modificado,...(subir?{estadoSubida:'Pendiente de subir',errorSubida:''}:{})});
       if(subir)tx.objectStore('colaSubida').put({id:a.id,version:modificado,entorno:configuracion.demo?'demo':configuracion.siteId,intentos:0});
-    };
+    };};
+    if(a.numero){firmar();return;}
+    const meta=tx.objectStore('spMeta').get(1);meta.onsuccess=()=>{const tecnico=estado.modo==='gestion'&&estado.cuenta&&meta.result?.tecnicosApp?.tecnicos?.find(t=>t.email.toLowerCase()===estado.cuenta.email.toLowerCase()&&t.activo);
+      if(!tecnico||!/^[A-Z0-9]{1,12}$/.test(tecnico.serie)){fallo=new Error(AVISO_SERIE);tx.abort();return;}
+      const empresa=tx.objectStore('empresa').get(1);empresa.onsuccess=()=>{const e=empresa.result,locales=tx.objectStore('albaranes').getAll();locales.onsuccess=()=>{const remotos=tx.objectStore('spAlbaranes').getAll();remotos.onsuccess=()=>{
+        const {prefijo,n,numero}=numeroMensual(tecnico.serie,a.fecha,[...locales.result.map(x=>x.numero),...remotos.result.map(x=>x.Title),...numerosExtra],e.contadores);
+        e.contadores={...(e.contadores||{}),[prefijo]:n+1};if(e.serie===tecnico.serie)e.siguienteNumero=Math.max(e.siguienteNumero,n+1);tx.objectStore('empresa').put(e);a.numero=numero;firmar();
+      };};};};
   };try{await terminado;}catch(e){throw fallo||e;}
 }
 export async function copia(){const tx=conexion.transaction(TABLAS);const salida={formato:'albaranes-tqm',version:2,exportado:new Date().toISOString()};await Promise.all(TABLAS.map(async t=>salida[t]=await peticion(tx.objectStore(t).getAll())));return salida;}
@@ -91,11 +95,11 @@ export function validarCopia(d){
   for(const c of d.clientes)if(!validarTextos(c,['nombre','cif','direccion','poblacion','telefono','email','contacto','notas','creado','modificado'])||!c.nombre.trim())fallo();
   for(const a of d.actuaciones)if(!validarTextos(a,['nombre','referencia','unidad'])||!a.nombre.trim()||!numero(a.precio)||a.precio<0||!numero(a.iva)||a.iva<0||a.iva>100||typeof a.activa!=='boolean'||(a.categoriaId!==undefined&&(!['string','number'].includes(typeof a.categoriaId)||(typeof a.categoriaId==='number'&&!numero(a.categoriaId)))))fallo();
   const clientes=new Set(d.clientes.map(c=>c.id)),numeros=new Set();
-  for(const a of d.albaranes){if(!validarTextos(a,['numero','fecha','horaInicio','horaFin','tecnico','trabajoRealizado','observaciones','creado','modificado'])||!/^[-A-Za-z0-9]+-\d{4}-\d{4,}$/.test(a.numero)||numeros.has(a.numero)||!/^\d{4}-\d{2}-\d{2}$/.test(a.fecha)||(!a.spClienteId&&!clientes.has(a.clienteId))||!a.clienteSnapshot||!validarTextos(a.clienteSnapshot,['nombre','cif','direccion','poblacion','telefono','email'])||!Array.isArray(a.lineas)||!Array.isArray(a.fotos)||!['pendiente','firmado'].includes(a.estado))fallo();numeros.add(a.numero);
+  for(const a of d.albaranes){if(!validarTextos(a,['fecha','horaInicio','horaFin','tecnico','trabajoRealizado','observaciones','creado','modificado'])||(a.numero!==undefined&&(!texto(a.numero)||!(/^(?:[-A-Za-z0-9]+-\d{4}-\d{4,}|[-A-Za-z0-9]{1,12}\d{7,})$/.test(a.numero))||numeros.has(a.numero)))||(a.estado==='firmado'&&!a.numero)||!/^\d{4}-\d{2}-\d{2}$/.test(a.fecha)||(!a.spClienteId&&!clientes.has(a.clienteId))||!a.clienteSnapshot||!validarTextos(a.clienteSnapshot,['nombre','cif','direccion','poblacion','telefono','email'])||!Array.isArray(a.lineas)||!Array.isArray(a.fotos)||!['pendiente','firmado'].includes(a.estado))fallo();if(a.numero)numeros.add(a.numero);
     for(const l of a.lineas)if(!l||!texto(l.descripcion)||!numero(l.cantidad)||l.cantidad<=0||!numero(l.precio)||l.precio<0||!numero(l.iva)||l.iva<0||l.iva>100||!Number.isFinite(l.cantidad*l.precio)||l.cantidad*l.precio>1e12)fallo();
     for(const f of a.fotos)if(!f||!imagen(f.dataURL,'jpeg')||!texto(f.descripcion))fallo();
     if(a.estado==='firmado'){if(!a.firma||(a.firma.sinFirma?a.firma.dataURL:!imagen(a.firma.dataURL,'png'))||!validarTextos(a.firma,['nombre','dni','fecha'])||(!a.firma.sinFirma&&!a.firma.nombre.trim())||!Number.isFinite(Date.parse(a.firma.fecha)))fallo();}else if(a.firma!==null)fallo();
-    if(a.numero.startsWith(`${e.serie}-`)&&Number(a.numero.split('-').slice(-1)[0])>=e.siguienteNumero)fallo();
+    if(a.numero?.startsWith(`${e.serie}-`)&&Number(a.numero.split('-').slice(-1)[0])>=e.siguienteNumero)fallo();
   }
   for(const t of TABLAS.slice(4)){if(d[t]===undefined&&(d.version===1||TABLAS.indexOf(t)>=12))d[t]=[];if(!Array.isArray(d[t]))fallo();const ids=new Set();for(const r of d[t]){if(!r||!['string','number'].includes(typeof r.id)||ids.has(r.id))fallo();ids.add(r.id);}}
   return d;
@@ -107,7 +111,7 @@ async function importarClientesDatos(clientes){exigirPermiso('clientes');cliente
 export async function importarTarifas(tarifas){return bloqueoDatos(()=>importarTarifasDatos(tarifas));}
 async function importarTarifasDatos(tarifas){exigirPermiso('actuaciones');tarifas=tarifas.map(metadatos);marcarCambio();const e=await obtener('empresa',1),categorias=e.categoriasTarifa;const normalizar=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();const nuevas=tarifas.map(t=>{const c=t.categoria?categorias.find(c=>normalizar(c.nombre)===normalizar(t.categoria)):categorias.find(c=>c.id==='actuaciones');if(!c)throw new Error('Crea primero la categoría «'+t.categoria+'» en Tarifas.');const {categoria,...datos}=t;return {...datos,categoriaId:c.id};});const tx=conexion.transaction('actuaciones','readwrite');const terminado=fin(tx);nuevas.forEach(t=>tx.objectStore('actuaciones').add(t));await terminado;}
 export async function guardarEmpresa(datos){return bloqueoDatos(()=>guardarEmpresaDatos(datos));}
-async function guardarEmpresaDatos(datos){exigirPermiso('empresa');datos=metadatos(datos);marcarCambio();const tx=conexion.transaction(['empresa','albaranes'],'readwrite');const terminado=fin(tx);let fallo;const r=tx.objectStore('albaranes').getAll();r.onsuccess=()=>{const maximo=r.result.filter(a=>a.numero.startsWith(`${datos.serie}-`)).reduce((max,a)=>Math.max(max,Number(a.numero.split('-').slice(-1)[0])),0);if(datos.siguienteNumero<=maximo){fallo=new Error(`El siguiente número debe ser mayor que ${maximo} para esta serie.`);tx.abort();return;}const actual=tx.objectStore('empresa').get(1);actual.onsuccess=()=>tx.objectStore('empresa').put({...datos,categoriasTarifa:actual.result.categoriasTarifa});};try{await terminado;}catch(e){throw fallo||e;}}
+async function guardarEmpresaDatos(datos){exigirPermiso('empresa');datos=metadatos(datos);marcarCambio();const tx=conexion.transaction(['empresa','albaranes'],'readwrite');const terminado=fin(tx);let fallo;const r=tx.objectStore('albaranes').getAll();r.onsuccess=()=>{const maximo=r.result.filter(a=>a.numero?.startsWith(`${datos.serie}-`)).reduce((max,a)=>Math.max(max,Number(a.numero.split('-').slice(-1)[0])),0);if(datos.siguienteNumero<=maximo){fallo=new Error(`El siguiente número debe ser mayor que ${maximo} para esta serie.`);tx.abort();return;}const actual=tx.objectStore('empresa').get(1);actual.onsuccess=()=>tx.objectStore('empresa').put({...datos,categoriasTarifa:actual.result.categoriasTarifa});};try{await terminado;}catch(e){throw fallo||e;}}
 
 export async function reemplazarTablas(datos){const tx=conexion.transaction(Object.keys(datos),"readwrite");const terminado=fin(tx);for(const [t,filas] of Object.entries(datos)){const store=tx.objectStore(t);store.clear();filas.forEach(r=>store.put(r));}await terminado;}
 

@@ -1,4 +1,4 @@
-export const VERSION='1.8.19';
+export const VERSION='1.8.20';
 export const moneda = valor => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(valor) || 0);
 export const decimal = valor => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(valor) || 0);
 export const hoy = () => { const f = new Date(); return `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`; };
@@ -32,4 +32,4 @@ export function csvFilas(texto) {
 export const celdaCSV = v => `"${String(v??'').replace(/^[=+@\-\t\r]/,"'$&").replace(/"/g,'""')}"`;
 export function manejar(form, accion) {form.addEventListener('submit',async e=>{e.preventDefault();const botones=[...form.querySelectorAll('button[type=submit]')];botones.forEach(b=>b.disabled=true);try{await accion(e);}catch(error){aviso(error.message||'No se pudo completar la operación.',true);}finally{botones.forEach(b=>b.disabled=false);}});}
 
-export function estadoNube(a){return `${a.enviadoOficina?'<span class="insignia firmado">Enviado</span>':''}${a.estadoSubida?`<span class="insignia pendiente">${escapar(a.estadoSubida)}</span>`:''}`;}
+export function estadoNube(a){return `${a.enviadoOficina?'<span class="insignia firmado">Enviado</span>':''}${a.estadoSubida?`<span class="insignia ${a.estadoSubida==='Subido a Gestión TQM'?'firmado':'pendiente'}">${escapar(a.estadoSubida)}</span>`:''}`;}

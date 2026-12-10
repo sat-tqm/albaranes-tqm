@@ -82,6 +82,8 @@ export async function graph(ruta,{method='GET',body,headers={},ambitos}={}){
 }
 export async function paginas(ruta,opciones){const filas=[];while(ruta){const r=await graph(ruta,opciones);filas.push(...r.value);ruta=r['@odata.nextLink'];}return filas;}
 const enc=encodeURIComponent;
+// Consulta previa a la firma; sin conexión se numera con la copia local de Gestión.
+export async function numerosGestion(serie,fecha){try{if(!navigator.onLine||!/^[A-Z0-9]{1,12}$/.test(serie)||!/^\d{4}-\d{2}-\d{2}$/.test(fecha))return [];const c=await config();if(c.demo)return [];const prefijo=serie+fecha.slice(2,4)+fecha.slice(5,7);return (await paginas(lista(c,'Albaranes')+"/items?expand=fields&$filter="+enc("startswith(fields/Title,'"+prefijo+"')"),{headers:{Prefer:'HonorNonIndexedQueriesWarningMayFailRandomly'}})).map(a=>a.fields.Title);}catch{return [];}}
 function lista(c,n){if(!c.siteId||!c.listas[n])throw new Error('Configura el sitio y la lista '+n+' en Ajustes.');return `/sites/${enc(c.siteId)}/lists/${enc(c.listas[n])}`;}
 export function leerReglasCobro(ajustes){try{const a=ajustes.find(a=>a.Title==='ReglasCobro');const texto=typeof a?.ValorLargo==='string'&&a.ValorLargo.trim()?a.ValorLargo:a?.Valor;const reglas=JSON.parse(texto);if(reglas?.version!==1||!reglas.planes||typeof reglas.planes!=='object'||Array.isArray(reglas.planes)||Object.values(reglas.planes).some(p=>!p||typeof p!=='object'||Array.isArray(p)||['horas','salidas','actuaciones','precioHora','precioSalida'].some(k=>p[k]!=null&&(typeof p[k]!=='number'||!Number.isFinite(p[k])||p[k]<0))))return null;return reglas;}catch{return null;}}
 // Tarifas de Gestión (1.8.7): {version:1, categorias:[{id,nombre,uso,contrato,orden}], tarifas:[{id,categoriaId,nombre,referencia,precio,iva,unidad,zona,activa}]}.

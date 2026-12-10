@@ -1,4 +1,6 @@
-import { procesarCola } from './m365.js';
+import { estado } from './estado.js';
+import { tecnicoCuenta } from './cuentas.js';
+import { procesarCola, numerosGestion } from './m365.js';
 import { obtener, firmarAlbaran } from './db.js';
 import { campo, aviso, manejar } from './utilidades.js';
 export async function pantallaFirma(el,id){
@@ -18,6 +20,7 @@ export async function pantallaFirma(el,id){
     if(hayFirma&&!nombre)throw new Error('Indica el nombre del firmante.');
     if(!hayFirma&&(nombre||dni))throw new Error('Dibuja la firma o deja el nombre y el DNI vacíos para confirmar sin firma.');
     if(!hayFirma&&!confirm('¿Confirmar el albarán sin firma del cliente?'))return;
-    dibujar();await firmarAlbaran(id,{dataURL:hayFirma?canvas.toDataURL('image/png'):'',nombre,dni,fecha:new Date().toISOString(),...(hayFirma?{}:{sinFirma:true})},a.modificado);void procesarCola();sessionStorage.setItem('ofrecer-oficina',String(id));aviso(hayFirma?'Firma guardada. Puedes enviar el albarán a la oficina.':'Albarán confirmado sin firma del cliente.');location.hash=`detalle/${id}`;});
+    const numerosExtra=!a.numero&&estado.modo==='gestion'&&estado.cuenta?await numerosGestion((await tecnicoCuenta())?.serie,a.fecha):[];
+    dibujar();await firmarAlbaran(id,{dataURL:hayFirma?canvas.toDataURL('image/png'):'',nombre,dni,fecha:new Date().toISOString(),...(hayFirma?{}:{sinFirma:true})},a.modificado,{numerosExtra});void procesarCola();sessionStorage.setItem('ofrecer-oficina',String(id));aviso(hayFirma?'Firma guardada. Puedes enviar el albarán a la oficina.':'Albarán confirmado sin firma del cliente.');location.hash=`detalle/${id}`;});
   return ()=>observador?.disconnect();
 }
