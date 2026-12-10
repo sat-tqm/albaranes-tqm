@@ -132,6 +132,12 @@ const AMBITO_CORREO=['https://graph.microsoft.com/Mail.Send'];
 // 1.8.17: interruptor de cada dispositivo. Apagado, el correo se prepara en la aplicación que elija el técnico aunque el permiso siga concedido.
 export function correoDirectoElegido(){try{return localStorage.getItem('tqm-correo-directo')!=='0';}catch{return true;}}
 export function elegirCorreoDirecto(si){try{localStorage.setItem('tqm-correo-directo',si?'1':'0');}catch{}}
+// 1.8.21: nombre de este dispositivo. Se propone el que da el propio teléfono, se puede cambiar por un apodo y viaja en las Notas del albarán.
+export function limpiarNombreDispositivo(t){return String(t||'').replace(/[·\r\n\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40);}
+export async function nombreDetectado(){let modelo='',sistema='';try{const d=await navigator.userAgentData?.getHighEntropyValues?.(['model','platform']);modelo=d?.model||'';sistema=d?.platform||'';}catch{/* Sin datos del navegador: se usa el userAgent. */}const ua=navigator.userAgent||'';if(!sistema)sistema=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':'Dispositivo';if(!modelo){const m=ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\sBuild[^;)]*)?\)/);if(m&&m[1]&&m[1].trim()!=='K')modelo=m[1].trim();}return limpiarNombreDispositivo(modelo&&modelo!==sistema?sistema+' - '+modelo:sistema);}
+export function nombreDispositivo(){try{return limpiarNombreDispositivo(localStorage.getItem('tqm-nombre-dispositivo'));}catch{return '';}}
+export function elegirNombreDispositivo(t){try{localStorage.setItem('tqm-nombre-dispositivo',limpiarNombreDispositivo(t));}catch{}}
+export async function asegurarNombreDispositivo(){let n=nombreDispositivo();if(!n){n=await nombreDetectado();elegirNombreDispositivo(n);}return n;}
 export async function puedeEnviarCorreo({soloPermiso=false}={}){if(estado.modo!=='gestion')return false;if(!soloPermiso&&!correoDirectoElegido())return false;const c=await config();if(c.demo)return true;if(!cuenta())return false;try{await token(AMBITO_CORREO);return true;}catch{return false;}}
 export async function permitirCorreo(){const c=await config();if(c.demo){aviso('En la demostración el correo ya está permitido.');return;}if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');const activa=msalApp.getAllAccounts().find(a=>a.homeAccountId===cuenta().homeAccountId);if(!activa)throw new Error('Vuelve a entrar con Microsoft.');await msalApp.acquireTokenRedirect({scopes:AMBITO_CORREO,account:activa,state:location.hash});}
 const base64=archivo=>new Promise((ok,mal)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>mal(r.error);r.readAsDataURL(archivo);});
@@ -168,7 +174,7 @@ export async function encolar(id){const c=await config(),a=await obtener('albara
 export function camposSubida(a,c,columnas){
   // Lista explícita: nunca enviar Importe ni Desplazamiento (saldo de Support).
   const url=a.pdfSharePointUrl||a.pdfOneDriveUrl||'';
-  const f={Title:a.numero,Fecha:new Date(a.fecha+'T12:00:00').toISOString(),ClienteLookupId:String(a.spClienteId),Tecnico:a.tecnico||c.tecnico,Horas:Number(a.horasComputar)||0,Notas:`Albarán de la app Albaranes TQM · ${a.tipoCobro||'Facturable'} · ${(a.trabajoRealizado||'').slice(0,400)} · PDF: ${url}${a.uid?' · Referencia app: '+a.uid:''}`};
+  const f={Title:a.numero,Fecha:new Date(a.fecha+'T12:00:00').toISOString(),ClienteLookupId:String(a.spClienteId),Tecnico:a.tecnico||c.tecnico,Horas:Number(a.horasComputar)||0,Notas:`Albarán de la app Albaranes TQM · ${a.tipoCobro||'Facturable'} · ${(a.trabajoRealizado||'').slice(0,400)} · PDF: ${url}${a.dispositivo?' · Dispositivo: '+limpiarNombreDispositivo(a.dispositivo):''}${a.uid?' · Referencia app: '+a.uid:''}`};
   if(a.tipoCobro==='Bono')f.BonoLookupId=String(a.bonoId);else if(a.spAlbaranId)f.BonoLookupId=null;
   if(columnas.includes('ServicioLookupId'))f.ServicioLookupId=a.tipoCobro==='Contrato'?String(a.servicioId):null;
   for(const [k,v] of Object.entries({TipoCobro:a.tipoCobro||'Facturable',Origen:'App Albaranes',EnlacePDF:url,Actuacion:a.actuacionNombre||'',Salida:!!a.salida,HorasFacturables:Number(a.horasFacturables)||0,SalidaFacturable:!!a.salidaFacturable,ImporteFacturable:Number(a.importeFacturable)||0}))if(columnas.includes(k))f[k]=v;
@@ -185,7 +191,7 @@ async function subirDocumento(a){const c=await config();if(a.spEntorno&&a.spEnto
   const pdf=await generarPDF(a,await obtener('empresa',1)),nombre=nombrePDF(a),year=a.fecha.slice(0,4);
   if(c.subirPdfSharePoint){const r=await subirArchivo(`/sites/${enc(c.siteId)}/drive`,null,[...c.carpetaSharePoint.split('/').filter(Boolean),year],nombre,pdf);a.pdfSharePointUrl=r.webUrl;await guardar('albaranes',a);}
   if(c.carpetaOneDrive){const r=await subirArchivo(c.carpetaOneDrive.driveId?'/drives/'+enc(c.carpetaOneDrive.driveId):'/me/drive',c.carpetaOneDrive.id,[year],nombre,pdf);a.pdfOneDriveUrl=r.webUrl;await guardar('albaranes',a);}
-  const fields=camposSubida(a,c,meta.columnas.Albaranes||[]);
+  const fields=camposSubida({...a,dispositivo:await asegurarNombreDispositivo()},c,meta.columnas.Albaranes||[]);
   if(a.spAlbaranId)await graph(base+'/items/'+enc(a.spAlbaranId)+'/fields',{method:'PATCH',body:fields});else {const r=await graph(base+'/items',{method:'POST',body:{fields}});a.spAlbaranId=String(r.id);}
   await guardar('spAlbaranes',{id:a.spAlbaranId,...fields});
   await guardar('albaranes',{...a,subidoEn:new Date().toISOString(),estadoSubida:'Subido a Gestión TQM',errorSubida:''});

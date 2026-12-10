@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.21
+
+- Ajustes › Microsoft 365: «Nombre de este dispositivo» (se propone el del teléfono y se puede cambiar por un apodo). Viaja en las Notas del albarán subido a Gestión.
+- La ficha de los albaranes de otro dispositivo (📱) muestra «Hecho en: …»; los antiguos, «no consta».
+
 ## Novedades 1.8.20
 
 - Conectada a Gestión con cuenta: los albaranes guardados son «Borrador» sin número; el número se asigna al firmar, consultando antes Gestión, para que dos móviles con la misma cuenta no repitan números.
