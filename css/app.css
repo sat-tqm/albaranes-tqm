@@ -236,3 +236,4 @@ body:has(.ventana-clientes[open]){overflow:hidden}
 .ventana-clientes .lista-panel{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:0 4px calc(8px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
 .ventana-clientes .resultado-cliente{min-height:52px}
 .ventana-clientes .muted{padding:12px 14px;margin:0}
+.ventana-clientes-cabecera .volver{margin:0!important}

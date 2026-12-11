@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.28
+
+- La flecha para volver de «Elegir cliente» es igual que la del resto de ventanas.
+- En «Añadir al albarán › Material» ya no hay desplegable de tarifa: se escribe la descripción. Si coincide con un material ya guardado, se rellenan su precio e IVA y no se vuelve a guardar en Gestión.
+
 ## Novedades 1.8.27
 
 - Elegir cliente en el albarán: al tocar «Cliente» se abre una ventana a pantalla completa con ← · buscador · + arriba, los grupos (Todos · TPV · Balanza · Bono…) y la lista con scroll. Al tocar un cliente se elige y se cierra. ← y el botón Atrás del móvil la cierran sin cambiar el cliente. Desaparecen el buscador suelto y el «+» flotante del editor.
