@@ -182,3 +182,18 @@ fieldset.sin-borde{border:0;padding:0;margin:0;min-width:0}
 .para-correo{margin:0 0 10px;overflow-wrap:anywhere}
 .dispositivo-m365{margin-top:14px;border-top:1px solid #e2eaf0;padding-top:10px}.correo-m365{margin-top:14px;border-top:1px solid #e2eaf0;padding-top:10px}.correo-m365 [hidden]{display:none!important}.error-correo{color:#b42318}#estado-correo.correo-activado{background:#e7f6ec;color:#146c2e;border-left:4px solid #1f9d4c;font-weight:600}#estado-correo.correo-apagado{background:#f1f4f7;color:#475467;border-left:4px solid #98a2b3;font-weight:600}.interruptor-correo{margin:6px 0 4px}#estado-correo.correo-desactivado{background:#fdecea;color:#b42318;border-left:4px solid #d92d20;font-weight:600}.admin-correo{margin-top:10px}.admin-correo summary{cursor:pointer;font-weight:600;color:var(--color-secondary)}
 .campo-contrato[hidden]{display:none}
+
+/* 1.8.25: alta de líneas compacta, con desplazamiento solo dentro de la ventana. */
+.anadir-lineas,.pestanas-linea,.acciones-linea{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+.anadir-lineas .btn.pequeno,.dialogo-linea .btn.pequeno{min-height:36px;padding:7px 10px;font-size:14px;white-space:nowrap}
+.dialogo-linea{width:calc(100% - 16px);max-width:420px;max-height:90vh;max-height:90dvh;padding:14px;overflow:auto;overscroll-behavior:contain}
+body:has(.dialogo-linea[open]){overflow:hidden}
+.dialogo-linea form{display:flex;flex-direction:column;gap:10px}
+.dialogo-linea h2,.dialogo-linea .nota{margin:0}
+.dialogo-linea .campo{gap:4px}
+.dialogo-linea input,.dialogo-linea select{min-height:40px;padding:8px 10px;font-size:16px;border-radius:10px}
+.dialogo-linea [data-nueva]{display:flex;flex-direction:column;gap:10px}
+.dialogo-linea .precio-iva{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dialogo-linea [hidden]{display:none!important}
+.dialogo-linea .nota.error{padding:8px;color:#b42318;line-height:1.35;overflow-wrap:anywhere}
+.dialogo-linea .acciones-linea{justify-content:flex-end}

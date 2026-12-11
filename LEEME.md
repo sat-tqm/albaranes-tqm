@@ -350,6 +350,12 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.25
+
+- Ventana móvil compacta para añadir actuaciones y materiales.
+- Nuevas tarifas desde el albarán, con errores dentro de la ventana.
+- Actualización automática al dejar de editar y aviso de versión instalada.
+
 ## Novedades 1.8.24
 
 - Cliente con bono y horas libres: «Actuación» trae «Bono · quedan X h», elegida por defecto; las horas se descuentan del bono. Con el bono gastado, salen las tarifas con contrato.

@@ -1,4 +1,4 @@
-import { escapar } from './utilidades.js';
+import { escapar, moneda } from './utilidades.js';
 // Los diálogos se montan en body para sobrevivir a una actualización de la vista.
 function dialogoPropio(contenido, conectar){return new Promise((resolve,reject)=>{const d=document.createElement('dialog');d.setAttribute('aria-label','Confirmar acción');d.innerHTML=contenido;const foco=document.activeElement;let terminado=false;const terminar=valor=>{if(terminado)return;terminado=true;d.close();d.remove();foco?.focus();resolve(valor);};d.addEventListener('cancel',e=>{e.preventDefault();terminar(null);});d.addEventListener('close',()=>terminar(null));document.body.append(d);try{conectar(d,terminar);d.showModal();}catch(e){d.remove();reject(e);}});}
 export function pedirCopiaCliente(email='',{para='',directo=false}={}){return dialogoPropio(`<form><h2>Enviar parte por email</h2>${para?`<p class="para-correo"><b>Para:</b> ${escapar(para)}</p>`:''}<label class="check"><input name="copia" type="checkbox" ${email?'checked':''}>Enviar copia al cliente</label><label class="campo">Email del cliente<input name="email" type="email" value="${escapar(email)}" maxlength="254" autocomplete="email"></label><p class="nota">${directo?'Se envía desde tu cuenta de Microsoft 365 con el PDF adjunto y queda en tus Enviados.':'Revisa las direcciones antes de enviar. El correo se prepara en la aplicación del móvil.'}</p><div class="acciones"><button class="btn" type="button" data-cancelar>Cancelar</button><button class="btn primario" type="submit">${directo?'Enviar':'Continuar'}</button></div></form>`,(d,terminar)=>{const f=d.querySelector('form'),email=f.elements.email,copia=f.elements.copia;const actualizar=()=>{email.disabled=!copia.checked;email.required=copia.checked;};actualizar();copia.onchange=actualizar;d.querySelector('[data-cancelar]').onclick=()=>terminar(null);f.onsubmit=e=>{e.preventDefault();if(!f.reportValidity())return;const valor=email.value.trim();if(copia.checked&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(valor)){email.setCustomValidity('Escribe un email válido para el cliente.');email.reportValidity();return;}terminar({copia:copia.checked,email:valor});};email.oninput=()=>email.setCustomValidity('');});}
@@ -11,3 +11,33 @@ export function pedirEnlaceConfig(aplicar){return dialogoPropio(`<form><h2>Pegar
   pegar.onclick=async()=>{try{campo.value=await navigator.clipboard.readText();mostrar('');}catch{mostrar('No se pudo leer el portapapeles. Mantén pulsado el campo y elige Pegar.');campo.focus();}};
   d.querySelector('[data-cancelar]').onclick=()=>terminar(null);campo.oninput=()=>mostrar('');
   f.onsubmit=async e=>{e.preventDefault();try{terminar(await aplicar(campo.value));}catch(err){mostrar(err.message);}};});}
+
+// Una ventana reutilizable; el editor conserva las reglas de categorías y persistencia.
+export function pedirLineaAlbaran({tipo='actuacion',importes=false,puedeGuardar=false,obtenerTarifas,precio,guardarTarifa}){
+  return dialogoPropio(`<form><h2>Añadir al albarán</h2><div class="pestanas-linea" role="group" aria-label="Tipo de línea"><button class="btn pequeno" type="button" data-tipo="actuacion">Actuación</button><button class="btn pequeno" type="button" data-tipo="material">Material</button></div><label class="campo">Tarifa<select name="tarifa"></select></label><label class="campo">Cantidad<input name="cantidad" type="number" value="1" min="0.01" max="1000000" step="0.01" required></label><div data-nueva><label class="campo">Descripción<input name="descripcion" maxlength="180" required></label><div class="precio-iva"><label class="campo" ${importes?'':'hidden'}>Precio (€)<input name="precio" type="number" value="0" min="0" max="100000000" step="0.01" required></label><label class="campo">IVA (%)<input name="iva" type="number" value="21" min="0" max="100" step="0.01" required></label></div></div><p class="nota error" role="alert" hidden></p><div class="acciones-linea"><button class="btn pequeno" type="button" data-cancelar>Cancelar</button><button class="btn pequeno" type="submit" value="aceptar">Aceptar</button><button class="btn pequeno primario" type="submit" value="guardar" data-guardar>Guardar</button></div></form>`,(d,terminar)=>{
+    d.classList.add('dialogo-linea');d.setAttribute('aria-label','Añadir al albarán');
+    const f=d.querySelector('form'),sel=f.elements.tarifa,error=d.querySelector('[role=alert]'),guardar=d.querySelector('[data-guardar]');let disponibles=[],ocupado=false;
+    const actualizar=()=>{const nueva=sel.value==='nueva';d.querySelector('[data-nueva]').hidden=!nueva;for(const nombre of ['descripcion','precio','iva'])f.elements[nombre].disabled=!nueva||(nombre==='precio'&&!importes);guardar.hidden=!nueva||!puedeGuardar;error.hidden=true;};
+    const pintar=()=>{disponibles=obtenerTarifas(tipo);sel.innerHTML=disponibles.map(t=>`<option value="${escapar(t.id)}">${escapar(t.nombre)}${importes?' · '+escapar(moneda(precio(t)))+'/'+escapar(t.unidad):''}</option>`).join('')+'<option value="nueva">+ Nueva…</option>';d.querySelectorAll('[data-tipo]').forEach(b=>{b.classList.toggle('primario',b.dataset.tipo===tipo);b.setAttribute('aria-pressed',String(b.dataset.tipo===tipo));});actualizar();};
+    d.querySelectorAll('[data-tipo]').forEach(b=>b.onclick=()=>{if(!ocupado){tipo=b.dataset.tipo;pintar();}});sel.onchange=actualizar;
+    d.querySelector('[data-cancelar]').onclick=()=>{if(!ocupado)terminar(null);};
+    // No se cierra con Escape mientras se está confirmando una escritura remota.
+    d.addEventListener('cancel',e=>{if(ocupado){e.preventDefault();e.stopImmediatePropagation();}},true);
+    f.onsubmit=async e=>{
+      e.preventDefault();if(ocupado||!f.reportValidity())return;
+      const nueva=sel.value==='nueva',datos={descripcion:f.elements.descripcion.value.trim(),cantidad:Number(f.elements.cantidad.value),precio:importes?Number(f.elements.precio.value):0,iva:Number(f.elements.iva.value)};
+      if(nueva&&!datos.descripcion){error.textContent='Escribe una descripción.';error.hidden=false;return;}
+      ocupado=true;const controles=[...f.querySelectorAll('button,input,select')],previos=controles.map(c=>c.disabled);controles.forEach(c=>c.disabled=true);
+      try{
+        let t=disponibles.find(t=>String(t.id)===sel.value);
+        if(nueva&&e.submitter?.value==='guardar'){
+          if(!puedeGuardar)throw new Error('No tienes permiso para crear tarifas.');
+          t=await guardarTarifa(tipo,datos);
+        }
+        if(!nueva&&!t)throw new Error('Elige una tarifa.');
+        terminar(t?{actuacionId:t.id,referencia:t.referencia||'',descripcion:t.nombre,cantidad:datos.cantidad,precio:precio(t),iva:t.iva}:{actuacionId:null,referencia:'',...datos});
+      }catch(err){error.textContent=err.message;error.hidden=false;}
+      finally{ocupado=false;controles.forEach((c,i)=>c.disabled=previos[i]);}
+    };pintar();
+  });
+}
