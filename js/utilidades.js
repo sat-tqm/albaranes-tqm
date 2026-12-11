@@ -1,4 +1,4 @@
-export const VERSION='1.8.25';
+export const VERSION='1.8.26';
 export const moneda = valor => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(valor) || 0);
 export const decimal = valor => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(valor) || 0);
 export const hoy = () => { const f = new Date(); return `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`; };
@@ -33,3 +33,6 @@ export const celdaCSV = v => `"${String(v??'').replace(/^[=+@\-\t\r]/,"'$&").rep
 export function manejar(form, accion) {form.addEventListener('submit',async e=>{e.preventDefault();const botones=[...form.querySelectorAll('button[type=submit]')];botones.forEach(b=>b.disabled=true);try{await accion(e);}catch(error){aviso(error.message||'No se pudo completar la operación.',true);}finally{botones.forEach(b=>b.disabled=false);}});}
 
 export function estadoNube(a){return `${a.enviadoOficina?'<span class="insignia firmado">Enviado</span>':''}${a.estadoSubida?`<span class="insignia ${a.estadoSubida==='Subido a Gestión TQM'?'firmado':'pendiente'}">${escapar(a.estadoSubida)}</span>`:''}`;}
+
+// 1.8.26: en el detalle y el PDF, las líneas de material llevan «Material:» delante.
+export function textoLinea(l){const d=String(l?.descripcion??'');if(l?.auto||l?.tipo!=='material'||/^material\s*:/i.test(d.trim()))return d;return d.trim().toLowerCase()==='material'?'Material':'Material: '+d;}

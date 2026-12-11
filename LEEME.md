@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.26
+
+- En el detalle y el PDF del albarán, las líneas de material llevan «Material:» delante.
+
 ## Novedades 1.8.25
 
 - Ventana móvil compacta para añadir actuaciones y materiales.
