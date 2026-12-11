@@ -220,3 +220,19 @@ textarea.texto-ampliable{min-height:3lh;max-height:calc(6lh + 24px);line-height:
   .tabla-detalle td:nth-child(3)::before{content:'× ';}
   .tabla-detalle td:nth-child(n+4)::before{content:'· ';}
 }
+/* 1.8.27: elegir cliente en una ventana a pantalla completa (buscador fijo arriba, lista con scroll). */
+.ventana-clientes{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#fff;flex-direction:column;overflow:hidden}
+.ventana-clientes[open]{display:flex}
+.ventana-clientes::backdrop{background:rgba(20,35,50,.35)}
+body:has(.ventana-clientes[open]){overflow:hidden}
+.ventana-clientes-cabecera{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid #e3e9ef;flex-shrink:0}
+.ventana-clientes-cabecera input{flex:1;min-width:0;min-height:44px}
+.ventana-clientes .icono-ventana{width:44px;min-width:44px;min-height:44px;padding:0;font-size:20px;flex-shrink:0}
+.ventana-clientes .filtro-servicios{flex-shrink:0;padding:8px 10px}
+.ventana-clientes .filtro-servicios:empty{display:none}
+.ventana-clientes .boton-servicio{min-height:44px}
+.ventana-clientes .crear-busqueda{flex-shrink:0;align-self:flex-start;margin:6px 10px;min-height:44px}
+.ventana-clientes .crear-busqueda[hidden]{display:none}
+.ventana-clientes .lista-panel{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:0 4px calc(8px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.ventana-clientes .resultado-cliente{min-height:52px}
+.ventana-clientes .muted{padding:12px 14px;margin:0}
