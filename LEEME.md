@@ -350,6 +350,11 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.31
+
+- Con «No cobrar», la pantalla y el PDF enseñan el precio normal de cada línea, la base y un «Descuento 100 % (sin cargo)», con total 0 €. A Gestión sigue llegando «Sin cargo» e importe 0.
+- La flecha de volver se queda siempre a la vista al desplazarse.
+
 ## Novedades 1.8.30
 
 - «Total del albarán» sale siempre a la vista, en su propio recuadro debajo de Material, Fotos, Observaciones y No cobrar.

@@ -72,18 +72,18 @@ export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo
   // Las reglas de Gestión (ReglasCobro) mandan; si no fijan precio, la tarifa con o sin contrato. Por km: precio del km × km.
   const precioHora=positivo(plan?.precioHora??precioTarifa(actuacion,conContrato)),precioSalida=porKm?precioTarifa(desplazamiento,conContrato):positivo((tipoCobro==='Bono'?control.reglaBono?.precioSalida:plan?.precioSalida)??precioTarifa(desplazamiento,conContrato));
   const automaticas=[],nombrePlan=plan?[plan.tipo,plan.plan].filter(Boolean).join(' '):s?.Title;
-  const agregar=(t,descripcion,cantidad,precio)=>{if(cantidad>0)automaticas.push({auto:true,actuacionId:t.id,referencia:t.referencia||'',descripcion,cantidad,precio,iva:t.iva});};
+  const agregar=(t,descripcion,cantidad,precio,valor)=>{if(cantidad>0)automaticas.push({auto:true,actuacionId:t.id,referencia:t.referencia||'',descripcion,cantidad,precio,iva:t.iva,...(sinCargo?{precioSinCargo:valor}:{})});};
   const rango=n=>n>1?`${s.actuacionesUsadas+1}-${s.actuacionesUsadas+n}`:`${s.actuacionesUsadas+1}`;
   // 1.8.14: servicios CCTV por unidades: incluidos hasta agotar los del año de contrato; el resto, al precio de la tarifa con contrato.
   if(actuacion&&porActuacion){if(horasIncluidas)agregar(actuacion,`Servicio ${nombrePlan} · ${horasIncluidas>1?horasIncluidas+' servicios incluidos':'servicio incluido'} (${rango(horasIncluidas)} de ${s.actuaciones}, ${s.periodo.etiqueta})`,horasIncluidas,0);
     if(horasFacturables)agregar(actuacion,`Servicio ${nombrePlan} · ${horasFacturables>1?horasFacturables+' servicios facturables':'servicio facturable'} (agotados los ${s.actuaciones} del ${s.periodo.etiqueta})`,horasFacturables,precioHora);
-    if(sinCargo)agregar(actuacion,`Servicio ${nombrePlan} · sin cargo`,servicios,0);
+    if(sinCargo)agregar(actuacion,`Servicio ${nombrePlan} · sin cargo`,servicios,0,precioHora);
   }else if(actuacion){if(normalizar(actuacion.unidad)==='h'){
     if(horasIncluidas)agregar(actuacion,porActuacion?`${actuacion.nombre} · actuación ${s.actuacionesUsadas+1} de ${s.actuaciones} incluida en ${nombrePlan} (${s.periodo.etiqueta})`:`${actuacion.nombre} · ${decimal(horasIncluidas)} h incluidas en ${tipoCobro==='Bono'?'bono':nombrePlan}`,horasIncluidas,0);
     if(horasFacturables)agregar(actuacion,`${actuacion.nombre} · horas facturables`,horasFacturables,precioHora);
-    if(sinCargo)agregar(actuacion,`${actuacion.nombre} · sin cargo`,h,0);
-  }else agregar(actuacion,actuacionIncluida?`${actuacion.nombre} · actuación ${s.actuacionesUsadas+1} de ${s.actuaciones} incluida`:actuacion.nombre,1,sinCargo||tipoCobro==='Bono'||actuacionIncluida?0:precioTarifa(actuacion,conContrato));}
-  if(desplazamiento)agregar(desplazamiento,`${desplazamiento.nombre}${porKm?` · ${decimal(kms)} km`:''} · ${sinCargo?'sin cargo':salidaIncluida?`salida incluida (${s.salidasUsadas+1} de ${s.salidas} este ${s.periodo.etiqueta})`:'salida facturable'}`,porKm?kms:1,salidaFacturable?precioSalida:0);
+    if(sinCargo)agregar(actuacion,`${actuacion.nombre} · sin cargo`,h,0,precioHora);
+  }else agregar(actuacion,actuacionIncluida?`${actuacion.nombre} · actuación ${s.actuacionesUsadas+1} de ${s.actuaciones} incluida`:actuacion.nombre,1,sinCargo||tipoCobro==='Bono'||actuacionIncluida?0:precioTarifa(actuacion,conContrato),precioTarifa(actuacion,conContrato));}
+  if(desplazamiento)agregar(desplazamiento,`${desplazamiento.nombre}${porKm?` · ${decimal(kms)} km`:''} · ${sinCargo?'sin cargo':salidaIncluida?`salida incluida (${s.salidasUsadas+1} de ${s.salidas} este ${s.periodo.etiqueta})`:'salida facturable'}`,porKm?kms:1,salidaFacturable?precioSalida:0,precioSalida);
   const manuales=lineas.filter(l=>!l.auto).map(l=>{const precio=l.precioSinCargo??l.precio;return {...l,precio:sinCargo?0:precio,...(sinCargo?{precioSinCargo:precio}:{})};});
   const todas=[...automaticas,...manuales],importeFacturable=sinCargo?0:redondear(todas.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));
   const conceptos=[];if(porActuacion&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} ${horasFacturables>1?'servicios':'servicio'} a ${moneda(precioHora)}`);if(!porActuacion&&actuacion&&normalizar(actuacion.unidad)==='h'&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} h a ${moneda(precioHora)}/h`);

@@ -6,7 +6,7 @@ import { estado } from '../estado.js';
 import { config, idClienteReal, guardarTarifaGestion } from '../m365.js';
 import { controlCliente, tarjetaHoras, propuestaHoras, avisoHoras, saldoBono, calcularCobro, resumenCobro, precioTarifa, esPorKm } from '../horas.js';
 import { listar, obtener, guardar, guardarAlbaran, leerTecnicos } from '../db.js';
-import { escapar, campo, area, hoy, horas, htmlTotales, textoLinea, moneda, redondear, comprimirImagen, aviso, manejar, decimal } from '../utilidades.js';
+import { escapar, campo, area, hoy, horas, htmlTotales, precioVisible, textoLinea, moneda, redondear, comprimirImagen, aviso, manejar, decimal } from '../utilidades.js';
 import { clienteRapido } from './clientes.js';
 import { usarCamaraPropia, hacerFotoCamara } from '../camara.js';
 import { etiquetasCliente, chipServicio, desplazamientoDeZona, botonesServicio, colorServicio } from '../servicios.js';
@@ -114,7 +114,7 @@ export async function editor(el,parametro){
   const tarifaDe=l=>l.actuacionId!=null?tarifas.find(t=>String(t.id)===String(l.actuacionId)):null,conPrecioContrato=l=>{const t=tarifaDe(l);return !!t&&uso(t)!=='otros';};
   // 1.8.29: las líneas automáticas (actuación y desplazamiento elegidos arriba) salen debajo de su desplegable;
   // en «Material y actuaciones» solo las añadidas a mano. Siguen todas en `lineas`: totales, PDF y Gestión no cambian.
-  const importeLinea=l=>`${decimal(l.cantidad)}${permisos.importes?` × ${moneda(l.precio)} · ${moneda(redondear(l.cantidad*l.precio))} sin IVA`:''}`;
+  const importeLinea=l=>`${decimal(l.cantidad)}${permisos.importes?` × ${moneda(precioVisible(l))} · ${moneda(redondear(l.cantidad*precioVisible(l)))} sin IVA`:''}`;
   const pintarAutomaticas=()=>{const idDesplazamiento=form.elements.desplazamientoId?.value||'',esDesplazamiento=l=>!!idDesplazamiento&&String(l.actuacionId)===idDesplazamiento,autos=lineas.filter(l=>l.auto);
     for(const [id,lista] of [['detalle-actuacion',autos.filter(l=>!esDesplazamiento(l))],['detalle-desplazamiento',autos.filter(esDesplazamiento)]]){const n=el.querySelector('#'+id);if(!n)continue;const sel=form.elements[id==='detalle-actuacion'?'actuacionId':'desplazamientoId'],elegida=sel?.value?sel.selectedOptions[0]?.textContent:'';n.hidden=!lista.length&&!elegida;n.innerHTML=lista.length?lista.map(l=>`<p><span>${escapar(l.descripcion)}</span><small>${importeLinea(l)}</small></p>`).join(''):elegida?`<p><span>${escapar(elegida)}</span><small>${id==='detalle-actuacion'?'Falta poner las horas':'Falta poner los kilómetros'}</small></p>`:'';}};
   const pintarLineas=()=>{el.querySelector('#lineas').innerHTML=lineas.map((l,i)=>l.auto?'':`<div class="linea" data-linea="${i}"><div class="linea-contenido"><div class="linea-titulo"><span class="tipo-linea">${l.tipo==='material'?'Material':'Actuación'}</span><span>${escapar(l.descripcion)}</span></div><small>${importeLinea(l)}</small></div><div class="linea-acciones"><button type="button" class="btn pequeno icono-linea" data-editar-linea="${i}" aria-label="Editar línea ${i+1}">✎</button><button type="button" class="btn pequeno icono-linea peligro" data-quitar-linea="${i}" aria-label="Quitar línea ${i+1}">✕</button></div></div>`).join('');pintarAutomaticas();actualizarTotales();};
