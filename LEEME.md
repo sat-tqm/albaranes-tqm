@@ -350,6 +350,12 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.29
+
+- En el albarán, «Actuación» y «Nº de horas» van en la misma línea, y «Desplazamiento» debajo, a todo el ancho.
+- El detalle y el precio de la actuación y del desplazamiento salen debajo de su desplegable. En «Material y actuaciones» solo queda lo añadido a mano.
+- Los totales se titulan «Total del albarán». Los importes, el PDF y lo que llega a Gestión no cambian.
+
 ## Novedades 1.8.28
 
 - La flecha para volver de «Elegir cliente» es igual que la del resto de ventanas.

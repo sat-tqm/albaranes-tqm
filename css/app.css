@@ -31,7 +31,7 @@ main:focus{outline:none}
 .mas-albaran{display:flex;flex-direction:column;gap:8px}.plegable-albaran{background:white;border:1px solid #e6edf2;border-radius:var(--radius-card)}.plegable-albaran>summary{display:flex;align-items:center;gap:10px;padding:14px 16px;min-height:52px;cursor:pointer;list-style:none;font-weight:700;color:var(--color-text)}.plegable-albaran>summary::-webkit-details-marker{display:none}.plegable-albaran>summary span{flex:1}.plegable-albaran>summary small{color:#5d7081;font-weight:400}.plegable-albaran>summary::after{content:"›";font-size:1.3rem;color:#7c93a6;transition:transform .15s}.plegable-albaran[open]>summary::after{transform:rotate(90deg)}.plegable-albaran section.panel{border:0;box-shadow:none;margin:0;padding-top:0}
 .guardar-fijo{flex-wrap:wrap!important;gap:8px}.cobro-linea{flex-basis:100%;margin:0;font-size:13px;line-height:1.35;color:var(--color-text);text-align:center}.cobro-linea:empty{display:none}
 .editor-compacto>.volver{margin-bottom:6px;min-height:36px}.editor-compacto>.encabezado{margin-bottom:10px}.editor-compacto>.encabezado h1{font-size:1.5rem;margin:0}.editor-compacto>.encabezado p{font-size:13px}
-.albaran-compacto #control-horas .campos{grid-template-columns:1fr 1fr}.albaran-compacto #control-horas .campos>.campo:first-child{grid-column:1/-1}
+.albaran-compacto #control-horas .campos{grid-template-columns:minmax(0,1fr) 112px}.albaran-compacto #control-horas .campos>*{grid-column:1/-1;min-width:0}.albaran-compacto #control-horas .campos>.campo-actuacion{grid-column:1}.albaran-compacto #control-horas .campos>.campo-computar{grid-column:2}
 .albaran-compacto .guardar-fijo{padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}.albaran-compacto .guardar-fijo .btn{min-height:48px;padding:8px 12px}.cobro-linea{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .albaran-compacto label,.albaran-compacto .etiqueta{font-size:14px}
 .mas-albaran{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.plegable-albaran[open]{grid-column:1/-1}.plegable-albaran>summary{flex-wrap:wrap;row-gap:2px;padding:10px 14px;min-height:56px;font-size:15px}.plegable-albaran>summary small{flex-basis:100%;order:3;font-size:13px}.plegable-albaran>summary span{flex:1}
@@ -237,3 +237,6 @@ body:has(.ventana-clientes[open]){overflow:hidden}
 .ventana-clientes .resultado-cliente{min-height:52px}
 .ventana-clientes .muted{padding:12px 14px;margin:0}
 .ventana-clientes-cabecera .volver{margin:0!important}
+/* 1.8.29: detalle de la actuación y del desplazamiento bajo su desplegable. */
+.detalle-cobro{background:#edf6fb;border-left:4px solid #1e539f;border-radius:8px;padding:7px 10px;font-size:14px;line-height:1.35;overflow-wrap:anywhere}.detalle-cobro p{margin:0}.detalle-cobro p+p{margin-top:6px}.detalle-cobro small{display:block;color:#5a6f83}
+.titulo-totales{font-size:15px;margin:12px 0 4px}
