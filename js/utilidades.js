@@ -1,4 +1,4 @@
-export const VERSION='1.8.29';
+export const VERSION='1.8.30';
 export const moneda = valor => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(valor) || 0);
 export const decimal = valor => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(valor) || 0);
 export const hoy = () => { const f = new Date(); return `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`; };
@@ -12,7 +12,7 @@ export function totales(lineas = []) {
   return { base: base/100, tipos: Object.fromEntries(Object.entries(tipos).map(([k,v])=>[k,v/100])), total:(base+Object.values(tipos).reduce((a,b)=>a+b,0))/100 };
 }
 export function horas(inicio, fin) { if (!inicio || !fin) return ''; const minutos = t => t.split(':').reduce((h,m)=>Number(h)*60+Number(m)); let n = minutos(fin)-minutos(inicio); if(n<0)n+=1440; return `${Math.floor(n/60)} h ${String(n%60).padStart(2,'0')} min`; }
-export function aviso(mensaje, error = false) { const contenedor=document.getElementById('avisos');const el = document.createElement('div'); el.className = `aviso${error?' error':''}`; el.setAttribute('role',error?'alert':'status'); el.textContent = mensaje;contenedor.replaceChildren(el);setTimeout(()=>el.remove(),error?12000:5500); }
+export function aviso(mensaje, error = false) { const contenedor=document.getElementById('avisos');const el = document.createElement('div'); el.className = `aviso${error?' error':''}`; el.setAttribute('role',error?'alert':'status'); el.textContent = mensaje;const ventana=document.querySelector?.('dialog.ventana-bloque[open]');if(ventana){ventana.querySelectorAll('.aviso').forEach(n=>n.remove());el.classList.add('aviso-en-ventana');ventana.append(el);}else contenedor.replaceChildren(el);setTimeout(()=>el.remove(),error?12000:5500); }
 export function descargar(blob, nombre) { const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=nombre; a.click(); setTimeout(()=>URL.revokeObjectURL(url),60000); }
 export function leerArchivo(archivo) { return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('No se pudo leer el archivo.'));r.readAsDataURL(archivo);}); }
 export function cargarImagen(src) { return new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('No se pudo cargar una imagen.'));img.src=src;}); }

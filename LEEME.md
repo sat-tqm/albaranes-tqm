@@ -350,6 +350,13 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.30
+
+- «Total del albarán» sale siempre a la vista, en su propio recuadro debajo de Material, Fotos, Observaciones y No cobrar.
+- «Material y actuaciones» y «Fotos» se abren en una ventana a pantalla completa con Cancelar y Aceptar. Cancelar (o Atrás en el móvil) deja todo como estaba; si hay cambios, pregunta antes. «Observaciones» abre directamente su texto y «No cobrar» es un interruptor.
+- «Actuación» ocupa todo el ancho y «Nº de horas» va en la línea de debajo. El detalle sale en cuanto se elige, aunque falten las horas o los kilómetros.
+- Corregido: «No cobrar» no se quedaba marcado al tocarlo y el albarán seguía con importe.
+
 ## Novedades 1.8.29
 
 - En el albarán, «Actuación» y «Nº de horas» van en la misma línea, y «Desplazamiento» debajo, a todo el ancho.

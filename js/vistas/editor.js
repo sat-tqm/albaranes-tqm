@@ -116,7 +116,7 @@ export async function editor(el,parametro){
   // en «Material y actuaciones» solo las añadidas a mano. Siguen todas en `lineas`: totales, PDF y Gestión no cambian.
   const importeLinea=l=>`${decimal(l.cantidad)}${permisos.importes?` × ${moneda(l.precio)} · ${moneda(redondear(l.cantidad*l.precio))} sin IVA`:''}`;
   const pintarAutomaticas=()=>{const idDesplazamiento=form.elements.desplazamientoId?.value||'',esDesplazamiento=l=>!!idDesplazamiento&&String(l.actuacionId)===idDesplazamiento,autos=lineas.filter(l=>l.auto);
-    for(const [id,lista] of [['detalle-actuacion',autos.filter(l=>!esDesplazamiento(l))],['detalle-desplazamiento',autos.filter(esDesplazamiento)]]){const n=el.querySelector('#'+id);if(!n)continue;n.hidden=!lista.length;n.innerHTML=lista.map(l=>`<p><span>${escapar(l.descripcion)}</span><small>${importeLinea(l)}</small></p>`).join('');}};
+    for(const [id,lista] of [['detalle-actuacion',autos.filter(l=>!esDesplazamiento(l))],['detalle-desplazamiento',autos.filter(esDesplazamiento)]]){const n=el.querySelector('#'+id);if(!n)continue;const sel=form.elements[id==='detalle-actuacion'?'actuacionId':'desplazamientoId'],elegida=sel?.value?sel.selectedOptions[0]?.textContent:'';n.hidden=!lista.length&&!elegida;n.innerHTML=lista.length?lista.map(l=>`<p><span>${escapar(l.descripcion)}</span><small>${importeLinea(l)}</small></p>`).join(''):elegida?`<p><span>${escapar(elegida)}</span><small>${id==='detalle-actuacion'?'Falta poner las horas':'Falta poner los kilómetros'}</small></p>`:'';}};
   const pintarLineas=()=>{el.querySelector('#lineas').innerHTML=lineas.map((l,i)=>l.auto?'':`<div class="linea" data-linea="${i}"><div class="linea-contenido"><div class="linea-titulo"><span class="tipo-linea">${l.tipo==='material'?'Material':'Actuación'}</span><span>${escapar(l.descripcion)}</span></div><small>${importeLinea(l)}</small></div><div class="linea-acciones"><button type="button" class="btn pequeno icono-linea" data-editar-linea="${i}" aria-label="Editar línea ${i+1}">✎</button><button type="button" class="btn pequeno icono-linea peligro" data-quitar-linea="${i}" aria-label="Quitar línea ${i+1}">✕</button></div></div>`).join('');pintarAutomaticas();actualizarTotales();};
   ajustarPreciosCliente=()=>{if(!repreciar)return;let cambio=false;const faltan=[];for(const l of lineas){if(l.auto||!conPrecioContrato(l))continue;let t=tarifaDe(l);if(!deGrupo(t)){const eq=equivalente(t.id,uso(t));const n=eq!==''?tarifas.find(x=>String(x.id)===String(eq)):null;if(!n){faltan.push(t.nombre);continue;}if(l.descripcion===t.nombre)l.descripcion=n.nombre;l.actuacionId=n.id;l.referencia=n.referencia||'';t=n;cambio=true;}const p=precioTarifa(t,control.tarifaContrato);if(l.precioSinCargo!==undefined){if(l.precioSinCargo!==p){l.precioSinCargo=p;cambio=true;}}else if(l.precio!==p){l.precio=p;cambio=true;}}if(faltan.length)aviso(`Revisa las líneas ${faltan.map(n=>'«'+n+'»').join(', ')}: no tienen tarifa ${control.tarifaContrato?'con':'sin'} contrato.`,true);if(cambio)pintarLineas();};
   el.querySelector('#lineas').onclick=e=>{const editar=e.target.closest('[data-editar-linea]');if(editar){const l=lineas[Number(editar.dataset.editarLinea)];if(l&&!l.auto)void abrirLinea(l.tipo,l);return;}const b=e.target.closest('[data-quitar-linea]');if(!b||ventanaLinea)return;lineas.splice(Number(b.dataset.quitarLinea),1);modificado=true;pintarLineas();};
@@ -173,7 +173,7 @@ export async function editor(el,parametro){
   el.querySelector('#fotos').oninput=e=>{if(e.target.dataset.descripcionFoto!==undefined)fotos[Number(e.target.dataset.descripcionFoto)].descripcion=e.target.value;};
   el.querySelector('#fotos').onclick=e=>{const b=e.target.closest('[data-quitar-foto]');if(b){fotos.splice(Number(b.dataset.quitarFoto),1);modificado=true;pintarFotos();}};
   el.querySelector('#archivos-galeria').onchange=e=>anadirFotos([...e.target.files],e.target);
-  const anadirFotos=async(archivos,entrada)=>{ocupado=true;if(entrada)entrada.disabled=true;form.querySelectorAll('[type=submit]').forEach(b=>b.disabled=true);try{for(const archivo of archivos){const dataURL=await comprimirImagen(archivo);if(cerrado)return;fotos.push({dataURL,descripcion:''});modificado=true;}pintarFotos();}catch(error){pintarFotos();aviso(error.message,true);}finally{ocupado=false;if(entrada){entrada.disabled=false;entrada.value='';}form.querySelectorAll('[type=submit]').forEach(b=>b.disabled=false);}};
+  const anadirFotos=async(archivos,entrada)=>{ocupado=true;if(entrada)entrada.disabled=true;form.querySelectorAll('[type=submit],.ventana-bloque-pie button').forEach(b=>b.disabled=true);try{for(const archivo of archivos){const dataURL=await comprimirImagen(archivo);if(cerrado)return;fotos.push({dataURL,descripcion:''});modificado=true;}pintarFotos();}catch(error){pintarFotos();aviso(error.message,true);}finally{ocupado=false;if(entrada){entrada.disabled=false;entrada.value='';}form.querySelectorAll('[type=submit],.ventana-bloque-pie button').forEach(b=>b.disabled=false);}};
   el.querySelector('#archivos-foto').onchange=e=>anadirFotos([...e.target.files],e.target);
   // En el ordenador «Hacer foto» abre la cámara web; en el móvil, la cámara del sistema (capture).
   el.querySelector('label[for="archivos-foto"]').addEventListener('click',async e=>{if(!usarCamaraPropia())return;e.preventDefault();const foto=await hacerFotoCamara();if(foto)await anadirFotos([foto],null);});
@@ -181,15 +181,24 @@ export async function editor(el,parametro){
   form.addEventListener('input',()=>modificado=true);
   const antesDeSalir=e=>{if(modificado){e.preventDefault();e.returnValue='';}};window.addEventListener('beforeunload',antesDeSalir);
   manejar(form,async e=>{if(original?.estado==='firmado'&&!duplicado)await exigirPermisoCuenta('editarFirmados');for(const nombre of ['trabajoRealizado','observaciones']){const campo=form.elements[nombre];if(campo.dataset.obligatorio==='true'&&!campo.value.trim())throw new Error('Completa '+(nombre==='trabajoRealizado'?'Trabajo realizado':'Observaciones')+'.');}if(ocupado)throw new Error('Espera a que terminen de prepararse las fotos.');if(lineas.some(l=>!l.descripcion.trim()||!Number.isFinite(l.cantidad*l.precio)||l.cantidad<=0||l.precio<0||l.iva<0||l.iva>100||l.cantidad*l.precio>1e12))throw new Error('Revisa las descripciones y los importes de las líneas.');if(cargandoControl)throw new Error('Espera a que termine el cálculo del cobro.');const datos=Object.fromEntries(new FormData(form)),instantanea=JSON.stringify(datos),lineasAntes=JSON.stringify(lineas);if(!datos.clienteId)throw new Error('Selecciona un cliente.');datos.horasComputar=Number(datos.horasComputar);if(!Number.isFinite(datos.horasComputar)||datos.horasComputar<0)throw new Error('Revisa el Nº de horas.');if(datos.actuacionId==='cctv'&&(!Number.isInteger(datos.horasComputar)||datos.horasComputar<1))throw new Error('El Nº de servicios tiene que ser un número entero (1, 2, 3…).');const configuracionM365=await config();datos.spEntorno=configuracionM365.demo?'demo':configuracionM365.siteId;datos.spClienteId=datos.clienteId.startsWith('sp-')?idClienteReal(datos.clienteId.slice(3)):null;if(a.spEntorno&&datos.spClienteId&&a.spEntorno!==datos.spEntorno)throw new Error('Este albarán pertenece a otro entorno Microsoft 365. Crea uno nuevo en el entorno actual.');const clienteGuardado=datos.clienteId,fechaGuardada=datos.fecha;const fresco=await controlCliente(datos.spClienteId||datos.clienteId,duplicado?null:original?.id,new Date(datos.fecha+'T12:00:00'));if(JSON.stringify(Object.fromEntries(new FormData(form)))!==instantanea||JSON.stringify(lineas)!==lineasAntes||selector.value!==clienteGuardado||form.elements.fecha.value!==fechaGuardada)throw new Error('El albarán ha cambiado durante el cálculo. Revisa el cobro y vuelve a guardar.');control=fresco;recalcular();const {lineas:lineasGuardar,avisoFacturacion,...cobro}=calcularActual();Object.assign(datos,cobro);if(avisoFacturacion&&!confirm((permisos.importes?avisoFacturacion:'Se facturarán las horas, salidas y materiales que correspondan.')+'\n¿Guardar este albarán?'))return;const advertencia=datos.tipoCobro==='Bono'?avisoHoras(fresco,datos.tipoCobro,datos.horasComputar,datos.servicioId):'';if(advertencia&&!confirm(advertencia+'\n¿Guardar este albarán?'))return;datos.horasRestantesBono=datos.tipoCobro==='Bono'&&fresco.bono?(estado.modo==='gestion'?saldoBono(fresco.bono,[...fresco.documentos,{BonoLookupId:fresco.bono.id,Horas:datos.horasComputar,Fecha:datos.fecha}]).libres:Math.max(0,redondear(fresco.bono.libres-datos.horasComputar))):null;const nuevo=await guardarAlbaran({...a,...datos,lineas:lineasGuardar,fotos,modificadoOriginal:original?.modificado});modificado=false;aviso('Albarán guardado.');location.hash=`${e.submitter?.value==='firmar'?'firma':'detalle'}/${nuevo}`;});
-  const soltarVentanas=albaranCompacto(el);
+  // 1.8.30: ventanas de Material y Fotos. «tomar» guarda cómo estaba todo al abrir; «dejar» lo devuelve al cancelar.
+  const soltarVentanas=albaranCompacto(el,{
+    enEspera:()=>cargandoControl?'Espera a que termine el cálculo del cobro.':'',ocupado:()=>ocupado||ventanaLinea,
+    material:{tomar:()=>({modificado,datos:structuredCloneSeguro(lineas.filter(l=>!l.auto))}),
+      cambiado:c=>JSON.stringify(lineas.filter(l=>!l.auto))!==JSON.stringify(c.datos),
+      dejar:c=>{lineas=[...lineas.filter(l=>l.auto),...c.datos];modificado=c.modificado;recalcular();}},
+    fotos:{tomar:()=>({modificado,datos:fotos.map(f=>({...f}))}),
+      cambiado:c=>fotos.length!==c.datos.length||fotos.some((f,i)=>f.dataURL!==c.datos[i].dataURL||f.descripcion!==c.datos[i].descripcion),
+      dejar:c=>{fotos=c.datos;modificado=c.modificado;pintarFotos();}}
+  });
   return ()=>{cerrado=true;window.removeEventListener('beforeunload',antesDeSalir);limpiarModal?.();limpiarTextos.forEach(limpiar=>limpiar());window.removeEventListener('popstate',alVolverClientes);if(conHistorial&&ventana.open){ventana.close();conHistorial=false;history.back();}soltarVentanas();};
 }
 function structuredCloneSeguro(valor){return JSON.parse(JSON.stringify(valor));}
 
 // Albarán compacto: lo de cada día en una sola pantalla (cliente, fecha, horas, actuación, desplazamiento y trabajo realizado);
-// material, fotos y observaciones van plegados en «Más», y el cobro sale en una línea encima de Guardar.
-// Solo se reordena y se pliega lo que ya pinta el editor: los campos y su lógica no cambian.
-function albaranCompacto(el){
+// material y fotos se trabajan en su propia ventana (Cancelar · Aceptar), observaciones abre su texto y «No cobrar» es un interruptor.
+// Solo se recoloca lo que ya pinta el editor: los campos y su lógica no cambian, y siguen dentro del formulario.
+function albaranCompacto(el,bloques){
   const form=el.querySelector('#editor-albaran');if(!form)return ()=>{};
   form.classList.add('albaran-compacto');
   el.classList.add('editor-compacto');
@@ -200,34 +209,65 @@ function albaranCompacto(el){
 
   el.querySelectorAll('[data-ahora]').forEach(b=>b.classList.add('ahora'));
   const trabajo=form.elements.trabajoRealizado;if(trabajo)trabajo.rows=3;
-  // «Más»: material, fotos y observaciones plegados, cada uno con un resumen.
+  // Los cuatro bloques, cada uno con su resumen.
   const mas=document.createElement('div');mas.className='mas-albaran';
-  const plegables=[
-    {seccion:secciones.find(n=>n.querySelector('#lineas')),titulo:'Material y actuaciones',resumen:n=>{const c=n.querySelectorAll('#lineas .linea').length;return c?`${c} ${c===1?'línea':'líneas'}`:'Ninguna';}},
-    {seccion:secciones.find(n=>n.querySelector('#fotos')),titulo:'Fotos',resumen:n=>{const c=n.querySelectorAll('#fotos img').length;return c?`${c} ${c===1?'foto':'fotos'}`:'Ninguna';}},
+  const contar=(n,uno,varios)=>n?`${n} ${n===1?uno:varios}`:'Ninguna';
+  const cajas=[
+    {seccion:secciones.find(n=>n.querySelector('#lineas')),titulo:'Material y actuaciones',datos:bloques.material,resumen:n=>contar(n.querySelectorAll('#lineas .linea').length,'línea','líneas')},
+    {seccion:secciones.find(n=>n.querySelector('#fotos')),titulo:'Fotos',datos:bloques.fotos,resumen:n=>contar(n.querySelectorAll('#fotos img').length,'foto','fotos')},
     {seccion:secciones.find(n=>n.querySelector('[name=observaciones]')),titulo:'Observaciones',resumen:n=>n.querySelector('[name=observaciones]').value.trim()?'Con texto':'Vacías'}
   ].filter(x=>x.seccion);
-  for(const x of plegables){const d=document.createElement('details');d.className='plegable-albaran';d.innerHTML='<summary><span></span><small></small></summary>';d.querySelector('summary span').textContent=x.titulo;x.seccion.querySelector('h2')?.classList.add('oculto-ajuste');d.append(x.seccion);mas.append(d);x.detalle=d;}
-  // «No cobrar» va en «Más»: el panel de cobro se vuelve a pintar solo, así que aquí hay una casilla espejo de la real.
-  const noCobrar=document.createElement('details');noCobrar.className='plegable-albaran';noCobrar.innerHTML='<summary><span>No cobrar</span><small></small></summary><label class="check" style="margin:0 16px 14px"><input type="checkbox">No cobrar este albarán (garantía o cortesía)</label>';
-  const espejo=noCobrar.querySelector('input');espejo.onchange=()=>{const real=form.elements.sinCargo;if(real&&real.checked!==espejo.checked){real.checked=espejo.checked;real.dispatchEvent(new Event('change',{bubbles:true}));real.dispatchEvent(new Event('input',{bubbles:true}));}};
+  // Una ventana abierta como mucho: {x, copia}. El botón Atrás del móvil hace lo mismo que Cancelar (estado propio en el historial).
+  let abierta=null;
+  const apuntar=()=>history.pushState({...(history.state||{}),bloque:true},'');
+  const cerrar=()=>{const x=abierta?.x;abierta=null;x?.ventana.querySelectorAll('.aviso').forEach(n=>n.remove());x?.ventana.close();x?.boton.focus({preventScroll:true});};
+  // Devuelve false si no se cierra: hay algo a medias o se prefiere seguir.
+  const cancelar=()=>{if(!abierta||bloques.ocupado())return false;const {x,copia}=abierta;
+    if(x.datos.cambiado(copia)){if(!confirm('¿Descartar los cambios?'))return false;x.datos.dejar(copia);}
+    cerrar();return true;};
+  const salir=hecho=>{if(hecho&&history.state?.bloque)history.back();};
+  const alVolver=()=>{if(!abierta||history.state?.bloque)return;
+    // Con otra ventana encima (añadir línea o cámara), Atrás cierra solo esa.
+    const encima=[...document.querySelectorAll('body>dialog[open]')].pop();
+    if(encima){apuntar();encima.querySelector('[data-cancelar]')?.click();return;}
+    if(!cancelar())apuntar();};
+  window.addEventListener('popstate',alVolver);
+  for(const x of cajas){
+    const b=document.createElement('button');b.type='button';b.className='bloque-albaran';b.setAttribute('aria-haspopup','dialog');b.innerHTML='<span></span><small></small>';b.querySelector('span').textContent=x.titulo;x.boton=b;mas.append(b);
+    if(!x.datos){x.seccion.classList.add('oculto-ajuste');b.onclick=()=>form.elements.observaciones.click();continue;}
+    const d=document.createElement('dialog');d.className='ventana-bloque';d.setAttribute('aria-label',x.titulo);
+    d.innerHTML='<h2 class="ventana-bloque-titulo"></h2><div class="ventana-bloque-cuerpo"></div><div class="ventana-bloque-pie"><button type="button" class="btn" data-bloque="cancelar">Cancelar</button><button type="button" class="btn primario" data-bloque="aceptar">Aceptar</button></div>';
+    d.querySelector('h2').textContent=x.titulo;x.seccion.querySelector('h2')?.classList.add('oculto-ajuste');d.querySelector('.ventana-bloque-cuerpo').append(x.seccion);x.ventana=d;form.append(d);
+    b.onclick=()=>{if(abierta)return;const espera=bloques.enEspera();if(espera){aviso(espera);return;}abierta={x,copia:x.datos.tomar()};d.showModal();d.querySelector('.ventana-bloque-cuerpo').scrollTop=0;apuntar();};
+    d.querySelector('[data-bloque=cancelar]').onclick=()=>salir(cancelar());
+    d.querySelector('[data-bloque=aceptar]').onclick=()=>{if(!abierta||bloques.ocupado())return;cerrar();salir(true);};
+    d.addEventListener('cancel',e=>{if(e.target!==d)return;e.preventDefault();salir(cancelar());});
+    // Android puede cerrarla a la fuerza con un segundo Atrás: si nadie la ha cerrado desde aquí, se vuelve a abrir.
+    d.addEventListener('close',()=>{if(abierta?.x===x&&!d.open&&d.isConnected)d.showModal();});
+    // Intro en la descripción de una foto no guarda el albarán.
+    d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input:not([type=file])'))e.preventDefault();});
+  }
+  // «No cobrar»: interruptor. El panel de cobro se vuelve a pintar solo, así que aquí hay una casilla espejo de la real.
+  const noCobrar=document.createElement('label');noCobrar.className='bloque-albaran bloque-interruptor';noCobrar.innerHTML='<span>No cobrar</span><input type="checkbox" role="switch"><small></small>';
+  // Con oninput (no onchange): «input» llega antes y, al subir al formulario, actualizar() devolvía la casilla a su valor anterior.
+  const espejo=noCobrar.querySelector('input');espejo.oninput=()=>{const real=form.elements.sinCargo;if(real&&real.checked!==espejo.checked){real.checked=espejo.checked;real.dispatchEvent(new Event('change',{bubbles:true}));real.dispatchEvent(new Event('input',{bubbles:true}));}};
   mas.append(noCobrar);
   form.querySelector('.guardar-fijo')?.before(mas);
+  // 1.8.30: el total del albarán, siempre a la vista, en su propio panel debajo de los cuatro bloques.
+  const totales=form.querySelector('#totales');if(totales){const panel=document.createElement('section');panel.className='panel total-albaran';panel.append(totales);mas.after(panel);}
   // Línea de cobro encima de los botones de guardar.
   const linea=document.createElement('p');linea.className='cobro-linea';form.querySelector('.guardar-fijo')?.prepend(linea);
   const poner=(n,v)=>{if(n&&n.textContent!==v)n.textContent=v;};
-  const actualizar=()=>{for(const x of plegables)poner(x.detalle.querySelector('summary small'),x.resumen(x.seccion));
+  const actualizar=()=>{for(const x of cajas)poner(x.boton.querySelector('small'),x.resumen(x.seccion));
     const t=(cobro?.querySelector('#aviso-cobro')?.textContent||cobro?.querySelector('#resumen-cobro')?.textContent||'').replace(/\s+/g,' ').trim();poner(linea,t?'Cobro: '+t:'');
     cobro?.querySelector('h2')?.classList.add('oculto-ajuste');
-    const real=form.elements.sinCargo;if(real){real.closest('.check')?.classList.add('oculto-ajuste');if(espejo.checked!==real.checked)espejo.checked=real.checked;}poner(noCobrar.querySelector('summary small'),real?.checked?'Sí, sin cargo':'No');
+    const real=form.elements.sinCargo;if(real){real.closest('.check')?.classList.add('oculto-ajuste');if(espejo.checked!==real.checked)espejo.checked=real.checked;}poner(noCobrar.querySelector('small'),real?.checked?'Activado · sin cargo':'Garantía o cortesía');
     const nota=el.querySelector('#horas');nota?.classList.toggle('oculto-ajuste',/^Indica/.test(nota.textContent.trim()));};
-  // Si falta un dato obligatorio en un plegable cerrado, se abre para que el navegador lo señale.
-  const alInvalido=e=>{const d=e.target.closest('details');if(d)d.open=true;};form.addEventListener('invalid',alInvalido,true);
   form.addEventListener('input',actualizar);form.addEventListener('change',actualizar);
   let pendiente=false;const vigia=new MutationObserver(()=>{if(pendiente)return;pendiente=true;queueMicrotask(()=>{pendiente=false;actualizar();});});
   vigia.observe(form,{childList:true,subtree:true,characterData:true});
   actualizar();
-  return ()=>vigia.disconnect();
+  return ()=>{vigia.disconnect();window.removeEventListener('popstate',alVolver);if(abierta)cerrar();};
 }
 
 // Técnicos que se pueden elegir en el albarán: en carpeta compartida, los de Ajustes › Técnicos;
