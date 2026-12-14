@@ -269,3 +269,10 @@ body:has(.ventana-clientes[open]){overflow:hidden}
 .albaran-compacto #control-horas .campo-precio-manoobra{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
 .albaran-compacto #control-horas .campo-precio-manoobra input{width:112px;text-align:center}
 .albaran-compacto #control-horas .campo-precio-manoobra[hidden],.albaran-compacto #control-horas .campo-computar[hidden]{display:none}
+
+/* Actualización y sesión (1.8.34). */
+#campo-variable[hidden],#nota-variable[hidden]{display:none}
+.titulo-albaranes{min-width:0;flex:1}.titulo-con-refresco{display:flex;align-items:center;gap:8px}.titulo-con-refresco h1{min-width:0;flex:1}.boton-refrescar{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;display:grid;place-items:center;border:1px solid #cfe3f1;border-radius:12px;background:white;color:#193f65;cursor:pointer}.boton-refrescar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.refrescando .boton-refrescar svg{animation:girar-refresco 1s linear infinite}.boton-refrescar:disabled{cursor:wait}.enlace-eliminados{display:inline-flex;align-items:center;min-height:44px;margin:12px 0}.lista-eliminados .acciones{display:flex;flex-wrap:wrap;gap:8px}.lista-eliminados .btn{min-height:44px;min-width:44px}
+@keyframes girar-refresco{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.refrescando .boton-refrescar svg{animation:none}}
+.aviso-sesion{position:fixed;top:10px;left:12px;right:12px;z-index:119;max-width:560px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#193f65;color:white;padding:12px;border-radius:12px;box-shadow:0 6px 24px #102e4444;font-size:14px}.aviso-sesion span{flex:1 1 220px}.aviso-sesion button{min-height:44px;min-width:44px}.aviso-sesion .btn{background:white}.aviso-sesion button[aria-label=Cerrar]{margin-left:auto;background:none;border:0;color:white;font-size:18px;cursor:pointer}body.editando .aviso-sesion,body.en-entrada .aviso-sesion{display:none}body:has(.aviso-version) .aviso-sesion{top:calc(24px + var(--alto-aviso-version,110px))}

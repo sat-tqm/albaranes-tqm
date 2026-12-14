@@ -1,4 +1,12 @@
-# Albaranes TQM · v1.8.6
+# Albaranes TQM · v1.8.34
+
+## Novedades 1.8.34
+
+- Tarifas de precio variable desde Gestión, para todos los clientes. Conservan el nombre y el IVA de los albaranes guardados.
+- Botón Actualizar en la lista. Sincronización automática al volver a la app y mientras está abierta, nunca con un albarán a medias.
+- Recuperación de la sesión de Microsoft. Si hace falta entrar de nuevo, puedes seguir trabajando y reconectar desde el aviso.
+- Los borrados confirmados en Gestión se apartan sin borrar su copia local. Se pueden consultar, recuperar o borrar desde «Eliminados en Gestión».
+- IndexedDB conserva su versión y sus tablas. La app nunca escribe Importe ni Desplazamiento en Gestión.
 
 PWA en HTML, CSS y JavaScript con módulos ES, sin frameworks ni instalación de dependencias. MSAL Browser 4.30 está incluida localmente. IndexedDB es siempre la base de trabajo, también sin cobertura. Se puede trabajar solo en el dispositivo, compartir archivos en OneDrive o conectar con Gestión TQM. Los planes y bonos locales permiten el cobro automático sin Gestión.
 
