@@ -2,6 +2,7 @@ import { permisosCuenta } from '../cuentas.js';
 import { estado } from '../estado.js';
 import { listar, guardar } from '../db.js';
 import { controlCliente, tarjetaHoras } from '../horas.js';
+import { esBonoDe } from '../servicios.js';
 import { campo, escapar, hoy, manejar, aviso } from '../utilidades.js';
 
 
@@ -9,7 +10,7 @@ import { campo, escapar, hoy, manejar, aviso } from '../utilidades.js';
 const PERIODOS={Mensual:'mes',Trimestral:'trimestre',Anual:'año'};
 export function textoServicio(s){const nombre=String(s.Title||'Servicio').trim(),modalidad=String(s.Modalidad||'').trim();return modalidad&&!nombre.toLocaleLowerCase('es').includes(modalidad.toLocaleLowerCase('es'))?`${nombre} ${modalidad}`:nombre;}
 export function textoBono(b){const h=Number(b.HorasContratadas);return h?`Bono ${String(h).replace('.',',')} h`:String(b.Title||'Bono');}
-export function serviciosDeCliente(clienteId,servicios=[],bonos=[]){const id=String(clienteId);return [...servicios.filter(s=>String(s.ClienteLookupId)===id&&(!s.Estado||s.Estado==='Activo')).map(textoServicio),...bonos.filter(b=>String(b.ClienteLookupId)===id&&(!b.Estado||b.Estado==='Activo')).map(textoBono)];}
+export function serviciosDeCliente(clienteId,servicios=[],bonos=[]){const id=String(clienteId);return [...servicios.filter(s=>String(s.ClienteLookupId)===id&&(!s.Estado||s.Estado==='Activo')).map(textoServicio),...bonos.filter(b=>esBonoDe(b,id)&&(!b.Estado||b.Estado==='Activo')).map(textoBono)];}
 function detalleServicio(s){const h=Number(s.HorasIncluidas),partes=[h?`${String(h).replace('.',',')} h incluidas${PERIODOS[s.PeriodoHoras]?' al '+PERIODOS[s.PeriodoHoras]:''}`:'',s.FechaVencimiento?'vence '+new Date(s.FechaVencimiento).toLocaleDateString('es-ES'):''].filter(Boolean);return `<li><b>${escapar(textoServicio(s))}</b>${partes.length?` <small class="muted">· ${escapar(partes.join(' · '))}</small>`:''}</li>`;}
 export async function planCliente(el,c,form,sp=false){
   const permisos=await permisosCuenta();if(estado.modo==='gestion'){

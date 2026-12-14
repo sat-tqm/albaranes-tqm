@@ -1,7 +1,7 @@
 import { estado } from './estado.js';
 import { listar, obtener } from './db.js';
 import { decimal, escapar, fecha, redondear, moneda } from './utilidades.js';
-import { etiquetasCliente, tieneServicio } from './servicios.js';
+import { etiquetasCliente, tieneServicio, esBonoDe } from './servicios.js';
 
 export function saldoBono(b, documentos) {
   const total=Number(b.HorasContratadas)||0;
@@ -51,11 +51,13 @@ export function planUnico(bono,contratos,eraBono=false){
 export async function controlCliente(clienteId,excluirId=null,fecha=new Date()) {
   if(estado.modo!=='gestion')return controlLocal(clienteId,excluirId,fecha);
   const [bonos,servicios,remotos,locales,meta]=await Promise.all(['spBonos','spServicios','spAlbaranes','albaranes'].map(listar).concat(obtener('spMeta',1)));
-  const local=locales.filter(a=>a.id!==excluirId&&String(a.spClienteId)===String(clienteId));
+  // Todos los del móvil, no solo los de este cliente: un bono compartido gasta horas desde varios. Cada saldo filtra por su bono o servicio.
+  const local=locales.filter(a=>a.id!==excluirId&&a.spClienteId);
   const sustituidos=new Set(local.filter(a=>a.spAlbaranId).map(a=>String(a.spAlbaranId)));
   const excluido=locales.find(a=>a.id===excluirId);if(excluido?.spAlbaranId)sustituidos.add(String(excluido.spAlbaranId));
   const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))).concat(local.map(a=>({id:'local-'+a.id,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.horasComputar||0,Salida:!!a.salida&&!a.salidaCortesia,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
-  const b=bonos.filter(b=>String(b.ClienteLookupId)===String(clienteId)&&normalizar(b.Estado)!=='cerrado').sort((a,b)=>String(b.FechaCompra).localeCompare(String(a.FechaCompra))||Number(b.id)-Number(a.id))[0];
+  const propio=b=>Number(String(b.ClienteLookupId)===String(clienteId));
+  const b=bonos.filter(b=>esBonoDe(b,clienteId)&&normalizar(b.Estado)!=='cerrado').sort((a,b)=>propio(b)-propio(a)||String(b.FechaCompra).localeCompare(String(a.FechaCompra))||Number(b.id)-Number(a.id))[0];
   // Tarifa con contrato (1.8.3): cualquier servicio contratado (TPV, Balanza, Básico, Estándar o Bono) da el precio «con contrato» en lo que no esté incluido.
   const tipos=meta?.tiposServicio||{},conColumna=!meta?.columnas?.Servicios||meta.columnas.Servicios.includes('Mantenimiento'),contratados=servicios.filter(s=>tieneServicio(s,tipos,conColumna));
   const servicioContratado=etiquetasCliente(clienteId,contratados,bonos,tipos);

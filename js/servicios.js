@@ -20,11 +20,18 @@ export function etiquetaServicio(s,tipos={}){
   return tipo;
 }
 const ordenar=(a,b)=>{const ia=ORDEN.indexOf(a),ib=ORDEN.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'es');};
+// Bono de un cliente: el suyo o uno que otro cliente comparte con él (Gestión › Excepciones, «CompartidoCon»: ids separados por «;»).
+export const esBonoDe=(b,clienteId)=>String(b.ClienteLookupId)===String(clienteId)||String(b.CompartidoCon||'').split(/[;,\s]+/).filter(Boolean).includes(String(clienteId));
+// Al sincronizar: el ajuste antiguo «BonosCompartidos» ({bono:[clientes]}) se une a la columna, solo en la copia del móvil.
+export function unirBonosCompartidos(bonos,ajustes=[]){
+  let mapa={};try{mapa=JSON.parse(ajustes.find(a=>a.Title==='BonosCompartidos')?.Valor||'{}')||{};}catch{mapa={};}
+  return bonos.map(b=>Array.isArray(mapa[b.id])&&mapa[b.id].length?{...b,CompartidoCon:[b.CompartidoCon,...mapa[b.id]].filter(Boolean).join(';')}:b);
+}
 // Etiquetas de un cliente, sin repetir y en el orden de los botones. Los bonos activos de la lista Bonos cuentan como «Bono».
 export function etiquetasCliente(clienteId,servicios=[],bonos=[],tipos={}){
   const id=String(clienteId),set=new Set();let estandar=false;
   for(const s of servicios)if(String(s.ClienteLookupId)===id&&(!s.Estado||s.Estado==='Activo')){const e=etiquetaServicio(s,tipos);if(e)set.add(e);if(e==='Estándar'&&tieneServicio(s,tipos))estandar=true;}
-  if(bonos.some(b=>String(b.ClienteLookupId)===id&&(!b.Estado||b.Estado==='Activo')))set.add('Bono');
+  if(bonos.some(b=>esBonoDe(b,id)&&(!b.Estado||b.Estado==='Activo')))set.add('Bono');
   if(estandar)set.delete('Bono'); // planes alternativos: nunca los dos
   return [...set].sort(ordenar);
 }

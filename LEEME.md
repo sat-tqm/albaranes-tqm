@@ -350,6 +350,10 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.33
+
+- Bono compartido entre clientes (Gestión › Excepciones): los dos lo ven, los dos gastan horas de él y el saldo es común.
+
 ## Novedades 1.8.32
 
 - Al elegir el cliente se ve si le quedan libres la hora y la salida incluidas del mes (o el saldo del bono o de CCTV).

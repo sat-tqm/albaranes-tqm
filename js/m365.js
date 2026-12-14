@@ -5,6 +5,7 @@ import { estado } from './estado.js';
 import { obtener, listar, guardar, eliminar, reemplazarTablas, copia, aplicarTarifasGestion } from './db.js';
 import { generarPDF, nombrePDF } from './pdf.js';
 import { hoy, aviso } from './utilidades.js';
+import { unirBonosCompartidos } from './servicios.js';
 
 const scopes=()=>estado.modo==='gestion'?['https://graph.microsoft.com/Sites.Manage.All','https://graph.microsoft.com/Files.ReadWrite']:['https://graph.microsoft.com/Files.ReadWrite','https://graph.microsoft.com/Files.ReadWrite.All'];
 const BASE='https://graph.microsoft.com/v1.0';
@@ -163,7 +164,7 @@ export async function sincronizar(){if(estado.modo!=='gestion')throw new Error('
   let tiposServicio={};try{tiposServicio=Object.fromEntries((await paginas(`/sites/${enc(c.siteId)}/lists/TiposServicio/items?expand=fields`)).filter(x=>x.fields?.Activo!==false).map(x=>[String(x.id),String(x.fields?.Title||'')]));}catch{tiposServicio={};}
   const precio=Number(datos.Ajustes.find(a=>a.Title==='PrecioHora')?.Valor)||45;
   if(await config()!==c)throw new Error('La configuración cambió durante la actualización. Vuelve a actualizar.');
-  await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:datos.Bonos,spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
+  await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:unirBonosCompartidos(datos.Bonos,datos.Ajustes),spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
   await aplicarTarifasGestion(leerTarifasApp(datos.Ajustes));
   window.dispatchEvent(new Event('gestion-actualizada'));aviso('Datos de Gestión TQM actualizados.');
 }
