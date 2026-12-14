@@ -350,6 +350,15 @@ Pruebas: `node --test pruebas/*.cjs tmp/pruebas/cuentas.test.cjs`. Los nuevos `j
 - Sin conexión a Gestión (app sola o carpeta compartida) la ficha de clientes sigue como antes.
 - Base de datos del móvil versión 4 (nuevo almacén `colaClientes`). Pruebas: `pruebas/clientes-1.8.1.test.cjs`.
 
+## Novedades 1.8.32
+
+- Al elegir el cliente se ve si le quedan libres la hora y la salida incluidas del mes (o el saldo del bono o de CCTV).
+- Estándar y Bono no se mezclan nunca: si el cliente tiene Estándar, solo cuentan su hora y su salida.
+- Control de presencia, y TPV o Balanza sin servicio, son solo licencia: tarifa normal.
+- Desplazamiento de cortesía: interruptor junto a «Desplazamiento»; sale el precio normal, descuento del 100 % y 0 €, y no gasta la salida incluida.
+- Actuación «Mano de obra»: precio total puesto en el momento, sin horas.
+- El correo lleva en el texto el resumen del albarán: trabajo realizado, horas, desplazamiento y material.
+
 ## Novedades 1.8.31
 
 - Con «No cobrar», la pantalla y el PDF enseñan el precio normal de cada línea, la base y un «Descuento 100 % (sin cargo)», con total 0 €. A Gestión sigue llegando «Sin cargo» e importe 0.

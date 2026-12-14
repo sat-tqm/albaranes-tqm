@@ -22,9 +22,10 @@ export function etiquetaServicio(s,tipos={}){
 const ordenar=(a,b)=>{const ia=ORDEN.indexOf(a),ib=ORDEN.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'es');};
 // Etiquetas de un cliente, sin repetir y en el orden de los botones. Los bonos activos de la lista Bonos cuentan como «Bono».
 export function etiquetasCliente(clienteId,servicios=[],bonos=[],tipos={}){
-  const id=String(clienteId),set=new Set();
-  for(const s of servicios)if(String(s.ClienteLookupId)===id&&(!s.Estado||s.Estado==='Activo')){const e=etiquetaServicio(s,tipos);if(e)set.add(e);}
+  const id=String(clienteId),set=new Set();let estandar=false;
+  for(const s of servicios)if(String(s.ClienteLookupId)===id&&(!s.Estado||s.Estado==='Activo')){const e=etiquetaServicio(s,tipos);if(e)set.add(e);if(e==='Estándar'&&tieneServicio(s,tipos))estandar=true;}
   if(bonos.some(b=>String(b.ClienteLookupId)===id&&(!b.Estado||b.Estado==='Activo')))set.add('Bono');
+  if(estandar)set.delete('Bono'); // planes alternativos: nunca los dos
   return [...set].sort(ordenar);
 }
 // Botones de filtro: los cinco fijos y el resto de tipos de Gestión (menos Sistemas y los excluidos), más los que aparezcan en los datos.
@@ -50,3 +51,14 @@ export const TARIFAS_WEB=[
 export const tarifasWebSeparadas=()=>TARIFAS_WEB.flatMap(({precioContrato,...t})=>[{...t},{...t,categoriaId:t.categoriaId+'-contrato',precio:precioContrato}]);
 // Desplazamiento que corresponde a la zona del cliente (o ninguno).
 export const desplazamientoDeZona=(tarifas,zona)=>zona?tarifas.find(t=>t.activa!==false&&clave(t.zona)===clave(zona))||null:null;
+
+// La licencia sola conserva su etiqueta, pero no da tarifa de mantenimiento.
+export function tieneServicio(s,tipos={},conColumna=true){
+  const tipo=String(tipos[String(s.TipoServicioLookupId)]||s.Title||'');
+  if(/presencia/i.test(tipo))return false;
+  if(!conColumna)return true;
+  const v=s.Mantenimiento,k=clave(v);
+  if(v===false||v===0||['no','false','0'].includes(k))return false;
+  if(v===undefined||v===null||k==='')return !/tpv|balanza/i.test(tipo);
+  return true;
+}

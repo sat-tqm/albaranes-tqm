@@ -1,7 +1,7 @@
 import { estado } from './estado.js';
 import { listar, obtener } from './db.js';
 import { decimal, escapar, fecha, redondear, moneda } from './utilidades.js';
-import { etiquetasCliente } from './servicios.js';
+import { etiquetasCliente, tieneServicio } from './servicios.js';
 
 export function saldoBono(b, documentos) {
   const total=Number(b.HorasContratadas)||0;
@@ -41,41 +41,52 @@ export function contratosCliente(servicios,documentos,reglas,clienteId,fecha=new
     return {...s,plan,horas,salidas,HorasIncluidas:horas,SalidasIncluidas:salidas,usadas,horasUsadas:usadas,salidasUsadas,actuaciones,actuacionesUsadas,actuacionesLibres:Math.max(0,actuaciones-actuacionesUsadas),libres:actuaciones>0?Math.max(0,actuaciones-actuacionesUsadas):redondear(horas-usadas),periodo,esContrato:!!plan||horas>0||salidas>0||actuaciones>0};
   }).filter(s=>s.esContrato);
 }
+// 1.8.32: Estándar y Bono son planes alternativos, nunca van juntos. Con horas o salidas incluidas manda el contrato y no hay bono.
+// Solo un albarán que ya se cargó al bono lo conserva al reabrirlo (y entonces no usa el contrato), para no cambiarle el cobro.
+const conIncluido=s=>!(s.actuaciones>0)&&(s.horas>0||s.salidas>0);
+export function planUnico(bono,contratos,eraBono=false){
+  if(!bono||!contratos.some(conIncluido))return {bono,contratos};
+  return eraBono?{bono,contratos:contratos.filter(s=>!conIncluido(s))}:{bono:null,contratos};
+}
 export async function controlCliente(clienteId,excluirId=null,fecha=new Date()) {
   if(estado.modo!=='gestion')return controlLocal(clienteId,excluirId,fecha);
   const [bonos,servicios,remotos,locales,meta]=await Promise.all(['spBonos','spServicios','spAlbaranes','albaranes'].map(listar).concat(obtener('spMeta',1)));
   const local=locales.filter(a=>a.id!==excluirId&&String(a.spClienteId)===String(clienteId));
   const sustituidos=new Set(local.filter(a=>a.spAlbaranId).map(a=>String(a.spAlbaranId)));
   const excluido=locales.find(a=>a.id===excluirId);if(excluido?.spAlbaranId)sustituidos.add(String(excluido.spAlbaranId));
-  const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))).concat(local.map(a=>({id:'local-'+a.id,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.horasComputar||0,Salida:!!a.salida,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
+  const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))).concat(local.map(a=>({id:'local-'+a.id,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.horasComputar||0,Salida:!!a.salida&&!a.salidaCortesia,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
   const b=bonos.filter(b=>String(b.ClienteLookupId)===String(clienteId)&&normalizar(b.Estado)!=='cerrado').sort((a,b)=>String(b.FechaCompra).localeCompare(String(a.FechaCompra))||Number(b.id)-Number(a.id))[0];
   // Tarifa con contrato (1.8.3): cualquier servicio contratado (TPV, Balanza, Básico, Estándar o Bono) da el precio «con contrato» en lo que no esté incluido.
-  const servicioContratado=etiquetasCliente(clienteId,servicios,bonos,meta?.tiposServicio||{});
-  const contratos=contratosCliente(servicios,documentos,meta?.reglasCobro,clienteId,fecha);
-  return {bono:b?{...b,...saldoBono(b,documentos)}:null,contratos,reglaBono:Object.values(meta?.reglasCobro?.planes||{}).find(p=>p.bono===true)||null,documentos,servicioContratado,tarifaContrato:servicioContratado.length>0||contratos.length>0||!!b};
+  const tipos=meta?.tiposServicio||{},conColumna=!meta?.columnas?.Servicios||meta.columnas.Servicios.includes('Mantenimiento'),contratados=servicios.filter(s=>tieneServicio(s,tipos,conColumna));
+  const servicioContratado=etiquetasCliente(clienteId,contratados,bonos,tipos);
+  const {bono,contratos}=planUnico(b?{...b,...saldoBono(b,documentos)}:null,contratosCliente(contratados,documentos,meta?.reglasCobro,clienteId,fecha),excluido?.tipoCobro==='Bono'&&String(excluido.spClienteId)===String(clienteId));
+  return {bono,contratos,reglaBono:Object.values(meta?.reglasCobro?.planes||{}).find(p=>p.bono===true)||null,documentos,servicioContratado,tarifaContrato:servicioContratado.length>0||contratos.length>0||!!b};
 }
 // Cálculo puro: las líneas del técnico se conservan aparte de las automáticas.
 // Precio de una tarifa: el «con contrato» si el cliente tiene servicio contratado y la tarifa lo tiene; si no, el normal.
 export const precioTarifa=(t,conContrato)=>conContrato&&tieneValor(t?.precioContrato)?positivo(t.precioContrato):positivo(t?.precio);
 export const esPorKm=t=>normalizar(t?.unidad)==='km';
-export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo=false,servicioId,preferencia,tipoTrabajo,lineas=[],km=0}){
+export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo=false,servicioId,preferencia,tipoTrabajo,lineas=[],km=0,cortesia=false,manoObra}){
   // 1.8.12: cliente con contrato por actuaciones (CCTV): «Actuacion» gasta una de las del año; «Normal» = trabajo de otra cosa (sus otros contratos, bono o facturable).
   const candidatos=tipoTrabajo==='Normal'?control.contratos.filter(s=>!(s.actuaciones>0)):tipoTrabajo==='Actuacion'?control.contratos.filter(s=>s.actuaciones>0):control.contratos;
-  const contrato=candidatos.find(s=>String(s.id)===String(servicioId))||candidatos[0],bono=control.bono;
-  const tipoCobro=sinCargo?'Sin cargo':contrato&&(tipoTrabajo==='Actuacion'||!(preferencia==='Bono'&&bono?.libres>0))?'Contrato':bono?'Bono':'Facturable';
+  const contrato=(manoObra?candidatos.find(s=>!(s.actuaciones>0)&&s.salidasUsadas<s.salidas):null)||candidatos.find(s=>String(s.id)===String(servicioId))||candidatos[0],bono=control.bono;
+  const tipoCobro=sinCargo?'Sin cargo':manoObra?(desplazamiento&&!cortesia&&contrato&&!(contrato.actuaciones>0)&&contrato.salidasUsadas<contrato.salidas?'Contrato':'Facturable'):contrato&&(tipoTrabajo==='Actuacion'||!(preferencia==='Bono'&&bono?.libres>0))?'Contrato':bono?'Bono':'Facturable';
   const h=positivo(horas),s=tipoCobro==='Contrato'?contrato:null,plan=s?.plan;
   const porActuacion=!!(s&&s.actuaciones>0),servicios=porActuacion?Math.max(1,Math.round(h)):0,serviciosIncluidos=porActuacion?Math.min(servicios,Math.max(0,s.actuaciones-s.actuacionesUsadas)):0,actuacionIncluida=serviciosIncluidos>0;
-  const horasIncluidas=tipoCobro==='Contrato'?(porActuacion?serviciosIncluidos:Math.min(h,Math.max(0,s.libres))):tipoCobro==='Bono'?(estado.modo==='gestion'?h:Math.min(h,bono.libres)):0;
-  const horasFacturables=sinCargo?0:redondear((porActuacion?servicios:h)-horasIncluidas),salida=!!desplazamiento;
-  const salidaIncluida=!!(s&&salida&&s.salidasUsadas<s.salidas),salidaFacturable=salida&&!sinCargo&&!salidaIncluida;
+  const horasIncluidas=manoObra?0:tipoCobro==='Contrato'?(porActuacion?serviciosIncluidos:Math.min(h,Math.max(0,s.libres))):tipoCobro==='Bono'?(estado.modo==='gestion'?h:Math.min(h,bono.libres)):0;
+  const horasFacturables=sinCargo||manoObra?0:redondear((porActuacion?servicios:h)-horasIncluidas),salida=!!desplazamiento;
+  const salidaCortesia=salida&&!!cortesia&&!sinCargo,salidaIncluida=!!(s&&salida&&!salidaCortesia&&s.salidasUsadas<s.salidas),salidaFacturable=salida&&!sinCargo&&!salidaCortesia&&!salidaIncluida;
   const conContrato=!!control.tarifaContrato,porKm=esPorKm(desplazamiento),kms=porKm?positivo(km):0;
   // Las reglas de Gestión (ReglasCobro) mandan; si no fijan precio, la tarifa con o sin contrato. Por km: precio del km × km.
-  const precioHora=positivo(plan?.precioHora??precioTarifa(actuacion,conContrato)),precioSalida=porKm?precioTarifa(desplazamiento,conContrato):positivo((tipoCobro==='Bono'?control.reglaBono?.precioSalida:plan?.precioSalida)??precioTarifa(desplazamiento,conContrato));
+  const planSalida=manoObra?contrato?.plan:plan;
+  const precioHora=positivo(plan?.precioHora??precioTarifa(actuacion,conContrato)),precioSalida=porKm?precioTarifa(desplazamiento,conContrato):positivo((tipoCobro==='Bono'||manoObra&&bono?control.reglaBono?.precioSalida:planSalida?.precioSalida)??precioTarifa(desplazamiento,conContrato));
+  const salidaContrato=manoObra?contrato:s;
   const automaticas=[],nombrePlan=plan?[plan.tipo,plan.plan].filter(Boolean).join(' '):s?.Title;
   const agregar=(t,descripcion,cantidad,precio,valor)=>{if(cantidad>0)automaticas.push({auto:true,actuacionId:t.id,referencia:t.referencia||'',descripcion,cantidad,precio,iva:t.iva,...(sinCargo?{precioSinCargo:valor}:{})});};
   const rango=n=>n>1?`${s.actuacionesUsadas+1}-${s.actuacionesUsadas+n}`:`${s.actuacionesUsadas+1}`;
   // 1.8.14: servicios CCTV por unidades: incluidos hasta agotar los del año de contrato; el resto, al precio de la tarifa con contrato.
-  if(actuacion&&porActuacion){if(horasIncluidas)agregar(actuacion,`Servicio ${nombrePlan} · ${horasIncluidas>1?horasIncluidas+' servicios incluidos':'servicio incluido'} (${rango(horasIncluidas)} de ${s.actuaciones}, ${s.periodo.etiqueta})`,horasIncluidas,0);
+  if(manoObra){if(positivo(manoObra.precio)>0)automaticas.push({auto:true,actuacionId:null,referencia:'',descripcion:'Mano de obra',cantidad:1,precio:sinCargo?0:positivo(manoObra.precio),iva:manoObra.iva??21,...(sinCargo?{precioSinCargo:positivo(manoObra.precio)}:{})});
+  }else if(actuacion&&porActuacion){if(horasIncluidas)agregar(actuacion,`Servicio ${nombrePlan} · ${horasIncluidas>1?horasIncluidas+' servicios incluidos':'servicio incluido'} (${rango(horasIncluidas)} de ${s.actuaciones}, ${s.periodo.etiqueta})`,horasIncluidas,0);
     if(horasFacturables)agregar(actuacion,`Servicio ${nombrePlan} · ${horasFacturables>1?horasFacturables+' servicios facturables':'servicio facturable'} (agotados los ${s.actuaciones} del ${s.periodo.etiqueta})`,horasFacturables,precioHora);
     if(sinCargo)agregar(actuacion,`Servicio ${nombrePlan} · sin cargo`,servicios,0,precioHora);
   }else if(actuacion){if(normalizar(actuacion.unidad)==='h'){
@@ -83,36 +94,52 @@ export function calcularCobro({control,actuacion,desplazamiento,horas=0,sinCargo
     if(horasFacturables)agregar(actuacion,`${actuacion.nombre} · horas facturables`,horasFacturables,precioHora);
     if(sinCargo)agregar(actuacion,`${actuacion.nombre} · sin cargo`,h,0,precioHora);
   }else agregar(actuacion,actuacionIncluida?`${actuacion.nombre} · actuación ${s.actuacionesUsadas+1} de ${s.actuaciones} incluida`:actuacion.nombre,1,sinCargo||tipoCobro==='Bono'||actuacionIncluida?0:precioTarifa(actuacion,conContrato),precioTarifa(actuacion,conContrato));}
-  if(desplazamiento)agregar(desplazamiento,`${desplazamiento.nombre}${porKm?` · ${decimal(kms)} km`:''} · ${sinCargo?'sin cargo':salidaIncluida?`salida incluida (${s.salidasUsadas+1} de ${s.salidas} este ${s.periodo.etiqueta})`:'salida facturable'}`,porKm?kms:1,salidaFacturable?precioSalida:0,precioSalida);
+  if(desplazamiento)agregar(desplazamiento,`${desplazamiento.nombre}${porKm?` · ${decimal(kms)} km`:''} · ${sinCargo?'sin cargo':salidaCortesia?'cortesía (descuento 100 %)':salidaIncluida?`salida incluida (${s.salidasUsadas+1} de ${s.salidas} este ${s.periodo.etiqueta})`:`salida facturable${salidaContrato?.salidas>0?` (${salidaContrato.salidas>1?'las '+salidaContrato.salidas+' incluidas ya están usadas':'la incluida ya está usada'} este ${salidaContrato.periodo.etiqueta})`:''}`}`,porKm?kms:1,salidaFacturable?precioSalida:0,precioSalida);
+  if(salidaCortesia){const l=automaticas[automaticas.length-1];if(l&&l.actuacionId===desplazamiento.id)Object.assign(l,{precioSinCargo:precioSalida,cortesia:true});}
   const manuales=lineas.filter(l=>!l.auto).map(l=>{const precio=l.precioSinCargo??l.precio;return {...l,precio:sinCargo?0:precio,...(sinCargo?{precioSinCargo:precio}:{})};});
   const todas=[...automaticas,...manuales],importeFacturable=sinCargo?0:redondear(todas.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));
-  const conceptos=[];if(porActuacion&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} ${horasFacturables>1?'servicios':'servicio'} a ${moneda(precioHora)}`);if(!porActuacion&&actuacion&&normalizar(actuacion.unidad)==='h'&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} h a ${moneda(precioHora)}/h`);
-  if(!porActuacion&&actuacion&&normalizar(actuacion.unidad)!=='h'&&!sinCargo&&tipoCobro!=='Bono'&&!actuacionIncluida&&precioTarifa(actuacion,conContrato)>0)conceptos.push(`${actuacion.nombre} a ${moneda(precioTarifa(actuacion,conContrato))}`);
+  const conceptos=[];if(manoObra&&!sinCargo&&positivo(manoObra.precio)>0)conceptos.push(`mano de obra por ${moneda(manoObra.precio)}`);if(porActuacion&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} ${horasFacturables>1?'servicios':'servicio'} a ${moneda(precioHora)}`);if(!porActuacion&&actuacion&&normalizar(actuacion.unidad)==='h'&&horasFacturables&&precioHora>0)conceptos.push(`${decimal(horasFacturables)} h a ${moneda(precioHora)}/h`);
+  if(!manoObra&&!porActuacion&&actuacion&&normalizar(actuacion.unidad)!=='h'&&!sinCargo&&tipoCobro!=='Bono'&&!actuacionIncluida&&precioTarifa(actuacion,conContrato)>0)conceptos.push(`${actuacion.nombre} a ${moneda(precioTarifa(actuacion,conContrato))}`);
   if(salidaFacturable&&precioSalida>0)conceptos.push(porKm?`${decimal(kms)} km a ${moneda(precioSalida)}/km`:`la salida a ${moneda(precioSalida)}`);
   const material=redondear(manuales.reduce((n,l)=>n+redondear(l.cantidad*l.precio),0));if(material>0)conceptos.push(`material y actuaciones por ${moneda(material)}`);
   const avisoFacturacion=importeFacturable>0?`Se facturarán ${conceptos.join(' y ')} (total ${moneda(importeFacturable)} sin IVA)`:'';
-  return {tipoCobro,...(tipoTrabajo?{tipoTrabajo}:{}),...(porActuacion?{actuacionContrato:actuacionIncluida?'incluida':'facturable',servicios}:{}),servicioId:s?.id||null,bonoId:tipoCobro==='Bono'?bono.id:null,actuacionId:actuacion?.id||null,actuacionNombre:actuacion?.nombre||'',desplazamientoId:desplazamiento?.id||null,salida,kmDesplazamiento:porKm?kms:null,tarifaContrato:conContrato,horasIncluidas:redondear(horasIncluidas),horasFacturables,salidaIncluida,salidaFacturable,importeFacturable,sinCargo,lineas:todas,avisoFacturacion};
+  return {tipoCobro,...(tipoTrabajo?{tipoTrabajo}:{}),...(manoObra?{actuacionContrato:null,servicios:0}:porActuacion?{actuacionContrato:actuacionIncluida?'incluida':'facturable',servicios}:{}),servicioId:s?.id||null,bonoId:tipoCobro==='Bono'?bono.id:null,manoObra:manoObra?{precio:positivo(manoObra.precio)}:null,actuacionId:manoObra?null:actuacion?.id||null,actuacionNombre:manoObra?'Mano de obra':actuacion?.nombre||'',desplazamientoId:desplazamiento?.id||null,salida,kmDesplazamiento:porKm?kms:null,tarifaContrato:conContrato,horasIncluidas:redondear(horasIncluidas),horasFacturables,salidaIncluida,salidaFacturable,salidaCortesia,importeFacturable,sinCargo,lineas:todas,avisoFacturacion};
 }
-export function resumenCobro(a,importes=true){if(a.horasIncluidas===undefined)return '';return `${a.actuacionContrato?`${decimal(a.horasIncluidas)} serv. incluidos · ${decimal(a.horasFacturables)} serv. facturables`:`${decimal(a.horasIncluidas)} h incluidas · ${decimal(a.horasFacturables)} h facturables`} · ${a.salida?(a.sinCargo?'salida sin cargo':a.salidaIncluida?'salida incluida':'salida facturable'):'sin desplazamiento'}${importes&&a.importeFacturable!==undefined?` · ${moneda(a.importeFacturable)} sin IVA`:''}`;}
+export function resumenCobro(a,importes=true){if(a.horasIncluidas===undefined)return '';return `${a.manoObra?'mano de obra':a.actuacionContrato?`${decimal(a.horasIncluidas)} serv. incluidos · ${decimal(a.horasFacturables)} serv. facturables`:`${decimal(a.horasIncluidas)} h incluidas · ${decimal(a.horasFacturables)} h facturables`} · ${a.salida?(a.sinCargo?'salida sin cargo':a.salidaCortesia?'salida de cortesía':a.salidaIncluida?'salida incluida':'salida facturable'):'sin desplazamiento'}${importes&&a.importeFacturable!==undefined?` · ${moneda(a.importeFacturable)} sin IVA`:''}`;}
 export function barra(pct){return `<progress class="${pct<75?'verde':pct<100?'ambar':'rojo'}" max="100" value="${Math.min(100,Math.max(0,pct))}" aria-label="Horas consumidas">${Math.round(pct)} %</progress>`;}
 export function tarjetaHoras(control,importes=true){const b=control.bono;return (b?`<article class="saldo"><h3>Bono ${b.n}: quedan ${decimal(b.libres)} h de ${decimal(b.total)} h</h3>${barra(b.pct)}<p>Compra: ${escapar(fecha(b.FechaCompra))}</p><small>${b.ligados.filter(a=>a.pendiente).length} albaranes pendientes de subir</small></article>`:'')+control.contratos.map(s=>{const nombre=s.plan?[s.plan.tipo,s.plan.plan].filter(Boolean).join(' '):s.Title;if(s.actuaciones>0)return `<article class="saldo"><h3>${escapar(nombre)}: ${decimal(s.actuacionesUsadas)} de ${decimal(s.actuaciones)} actuaciones este ${escapar(s.periodo.etiqueta)}</h3>${barra(s.actuacionesUsadas/s.actuaciones*100)}<small>Se renueva el ${escapar(fecha(s.periodo.fin))}. Las que no se usan no pasan al año siguiente.</small></article>`;return `<article class="saldo"><h3>${escapar(nombre)}: ${s.horas||s.salidas?`${decimal(s.usadas)} de ${decimal(s.horas)} h · ${decimal(s.salidasUsadas)} de ${decimal(s.salidas)} salidas este ${escapar(s.periodo.etiqueta)}`:`sin horas incluidas${importes&&s.plan?.precioHora!=null?' · hora a '+moneda(s.plan.precioHora):''}${importes&&s.plan?.precioSalida!=null?' · salida a '+moneda(s.plan.precioSalida):''}`}</h3>${s.horas||s.salidas?barra(Math.max(s.horas?s.usadas/s.horas*100:0,s.salidas?s.salidasUsadas/s.salidas*100:0)):''}</article>`;}).join('');}
 // Caja pequeña del control de horas (1.8.4): horas libres en grande, barra y «usadas X de Y h». El detalle, al abrirla.
 export function tarjetaMini(control){const b=control.bono,s=control.contratos.find(s=>s.horas>0)||control.contratos.find(s=>s.actuaciones>0)||control.contratos[0];
   const d=b?{libres:b.libres,usadas:b.total-b.libres,total:b.total,etiqueta:'bono',u:'h'}:s?.actuaciones>0?{libres:s.actuacionesLibres,usadas:s.actuacionesUsadas,total:s.actuaciones,etiqueta:'este '+s.periodo.etiqueta,u:'act.'}:s?{libres:s.libres,usadas:s.usadas,total:s.horas,etiqueta:'este '+s.periodo.etiqueta,u:'h'}:null;
-  if(!d||!d.total)return '<p class="mini-libres">Sin horas incluidas</p>';
+  if(!d||!d.total)return '<p class="mini-libres">Sin horas incluidas</p>'+(!b&&s?.salidas>0?`<small>${escapar(s.salidas>1?`quedan ${Math.max(0,s.salidas-s.salidasUsadas)} de ${s.salidas} salidas`:s.salidasUsadas<s.salidas?'Salida libre':'Salida usada')}</small>`:'');
   const pct=d.usadas/d.total*100,color=pct<75?'verde':pct<100?'ambar':'rojo';
-  return `<p class="mini-libres ${color}"><strong>${decimal(Math.max(0,d.libres))} ${d.u}</strong> libres</p>${barra(pct)}<small>usadas ${decimal(d.usadas)} de ${decimal(d.total)} ${d.u} · ${escapar(d.etiqueta)}</small>`;}
+  return `<p class="mini-libres ${color}"><strong>${decimal(Math.max(0,d.libres))} ${d.u}</strong> libres</p>${barra(pct)}<small>usadas ${decimal(d.usadas)} de ${decimal(d.total)} ${d.u} · ${escapar(d.etiqueta)}</small>${!b&&s?.salidas>0?`<small class="mini-salida">${escapar(s.salidas>1?`quedan ${Math.max(0,s.salidas-s.salidasUsadas)} de ${s.salidas} salidas`:s.salidasUsadas<s.salidas?'Salida libre':'Salida usada')}</small>`:''}`;}
 export function propuestaHoras(inicio,fin){if(!inicio||!fin)return 0;const minutos=t=>Number(t.slice(0,2))*60+Number(t.slice(3));let n=minutos(fin)-minutos(inicio);if(n<0)n+=1440;return Math.ceil(n/15)/4;}
 export function avisoHoras(control,tipo,h,servicioId){if(tipo==='Bono'&&estado.modo!=='gestion'&&control.bono&&h>=control.bono.libres)return 'Este trabajo agota el bono. Las horas que superen el saldo se facturarán aparte.';if(tipo==='Bono'&&control.bono&&h>=control.bono.libres)return `Este trabajo agota el bono. ${decimal(Math.max(0,h-control.bono.libres))} h pasan al bono siguiente; avisa a la oficina para renovarlo`;const s=control.contratos.find(s=>String(s.id)===String(servicioId))||(tipo==='Contrato'?control.contratos[0]:null);if(tipo==='Contrato'&&s?.actuaciones>0){if(s.actuacionesUsadas>=s.actuaciones)return `Ya ha usado los ${s.actuaciones} servicios de su año de contrato: se cobra a precio de contrato. Avisa al cliente para que lo renueve`;if(s.actuacionesUsadas===s.actuaciones-1)return `Es el último de sus ${s.actuaciones} servicios del año de contrato: avisa al cliente para que lo renueve`;return '';}if(tipo==='Contrato'&&s&&h>s.libres)return `Se superan las horas del contrato en ${decimal(h-s.libres)} h: se facturarán aparte`;return '';}
 
 async function controlLocal(clienteId,excluirId,fecha){
   const [cliente,planes,bonos,albaranes]=await Promise.all([obtener('clientes',clienteId),listar('planes'),listar('bonosLocales'),listar('albaranes')]);
   if(!cliente)return {bono:null,contratos:[],documentos:[]};
-  const documentos=albaranes.filter(a=>a.id!==excluirId&&!a.spClienteId&&a.clienteId===cliente.id&&(!a.espacio||estado.modo!=='carpeta'||a.espacio===estado.espacio)).map(a=>({id:a.uid,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.tipoCobro==='Sin cargo'?0:a.horasComputar||0,Salida:a.tipoCobro!=='Sin cargo'&&!!a.salida,ServicioLookupId:cliente.uid,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null}));
+  const documentos=albaranes.filter(a=>a.id!==excluirId&&!a.spClienteId&&a.clienteId===cliente.id&&(!a.espacio||estado.modo!=='carpeta'||a.espacio===estado.espacio)).map(a=>({id:a.uid,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.tipoCobro==='Sin cargo'?0:a.horasComputar||0,Salida:a.tipoCobro!=='Sin cargo'&&!!a.salida&&!a.salidaCortesia,ServicioLookupId:cliente.uid,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null}));
   const plan=planes.find(p=>p.id===cliente.planId&&p.activo),periodo=periodoHoras(cliente.periodo||plan?.periodo||'Mensual',fecha),ligados=documentos.filter(a=>a.Fecha>=periodo.inicio&&a.Fecha<periodo.fin);
   const horas=tieneValor(cliente.horasIncluidas)?positivo(cliente.horasIncluidas):positivo(plan?.horas),salidas=tieneValor(cliente.salidasIncluidas)?positivo(cliente.salidasIncluidas):positivo(plan?.salidas),usadas=ligados.reduce((n,a)=>n+positivo(a.Horas),0),salidasUsadas=ligados.filter(a=>a.Salida).length;
   const contratos=plan&&!plan.bono||horas||salidas?[{id:cliente.uid,Title:plan?.nombre||'Condiciones propias',plan:plan?{...plan,plan:plan.nombre}:null,horas,salidas,usadas,salidasUsadas,libres:redondear(horas-usadas),periodo}]:[];
   const disponibles=bonos.filter(b=>(b.clienteUid===cliente.uid||b.clienteId===cliente.id)&&b.estado!=='cerrado').sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   let bono=null;for(const b of disponibles){const total=positivo(b.horas),ligados=documentos.filter(a=>a.BonoLookupId===b.id),consumido=ligados.reduce((n,a)=>n+positivo(a.Horas),0),libres=Math.max(0,redondear(total-consumido));if(libres>0){bono={...b,Title:b.nombre,HorasContratadas:total,FechaCompra:b.fecha,total,consumido,libres,pct:total?consumido/total*100:100,n:1,ligados};break;}}
-  return {bono:bono?.libres>0?bono:null,contratos,reglaBono:planes.find(p=>p.bono&&p.activo)||null,documentos,servicioContratado:plan?[plan.nombre]:[],tarifaContrato:!!plan||contratos.length>0||disponibles.length>0};
+  const previo=albaranes.find(a=>a.id===excluirId);
+  return {...planUnico(bono?.libres>0?bono:null,contratos,previo?.tipoCobro==='Bono'&&previo.clienteId===cliente.id),reglaBono:planes.find(p=>p.bono&&p.activo)||null,documentos,servicioContratado:plan?[plan.nombre]:[],tarifaContrato:!!plan||contratos.length>0||disponibles.length>0};
+}
+
+// Lo que le queda incluido al cliente elegido, para verlo al empezar el albarán (1.8.32).
+export function saldoCliente(control){
+  const contratos=(control.contratos||[]).filter(s=>s.horas>0||s.salidas>0||s.actuaciones>0),lista=[];
+  for(const s of contratos){
+    const nombre=s.plan?[s.plan.tipo,s.plan.plan].filter(Boolean).join(' '):s.Title||'',prefijo=contratos.length>1?nombre+': ':'';
+    if(s.actuaciones>0){const libres=Math.max(0,s.actuaciones-s.actuacionesUsadas);lista.push({texto:libres?`✓ ${nombre||'CCTV'}: quedan ${libres} de ${s.actuaciones}`:`${nombre||'CCTV'}: agotados los ${s.actuaciones}`,libre:libres>0});continue;}
+    const mensual=s.periodo.etiqueta==='mes',mes=mensual?new Intl.DateTimeFormat('es-ES',{month:'long'}).format(new Date(s.periodo.inicio+'T12:00:00')):'',cuando=mensual?'en '+mes:'este '+s.periodo.etiqueta,de=mensual?'de '+mes:'del '+s.periodo.etiqueta;
+    if(s.horas>0){const libres=Math.max(0,s.libres);lista.push({texto:libres?`✓ ${prefijo}${decimal(libres)} h ${libres===1?'libre':'libres'}${libres<s.horas?' de '+decimal(s.horas):''} ${cuando}`:prefijo+(s.horas===1?`Hora ${de} usada`:`Horas ${de} usadas`),libre:libres>0});}
+    if(s.salidas>0){const libres=Math.max(0,s.salidas-s.salidasUsadas);lista.push({texto:libres?`✓ ${prefijo}${s.salidas===1?'Salida libre':`${libres} de ${s.salidas} salidas libres`}`:prefijo+(s.salidas===1?'Salida usada':`${s.salidas} salidas usadas`),libre:libres>0});}
+  }
+  if(control.bono)lista.push({texto:control.bono.libres>0?`✓ Bono: quedan ${decimal(control.bono.libres)} h`:'Bono: agotado',libre:control.bono.libres>0});
+  return lista;
 }

@@ -174,10 +174,10 @@ export async function encolar(id){const c=await config(),a=await obtener('albara
 export function camposSubida(a,c,columnas){
   // Lista explícita: nunca enviar Importe ni Desplazamiento (saldo de Support).
   const url=a.pdfSharePointUrl||a.pdfOneDriveUrl||'';
-  const f={Title:a.numero,Fecha:new Date(a.fecha+'T12:00:00').toISOString(),ClienteLookupId:String(a.spClienteId),Tecnico:a.tecnico||c.tecnico,Horas:Number(a.horasComputar)||0,Notas:`Albarán de la app Albaranes TQM · ${a.tipoCobro||'Facturable'} · ${(a.trabajoRealizado||'').slice(0,400)} · PDF: ${url}${a.dispositivo?' · Dispositivo: '+limpiarNombreDispositivo(a.dispositivo):''}${a.uid?' · Referencia app: '+a.uid:''}`};
+  const f={Title:a.numero,Fecha:new Date(a.fecha+'T12:00:00').toISOString(),ClienteLookupId:String(a.spClienteId),Tecnico:a.tecnico||c.tecnico,Horas:Number(a.horasComputar)||0,Notas:`Albarán de la app Albaranes TQM · ${a.tipoCobro||'Facturable'} · ${(a.trabajoRealizado||'').slice(0,400)}${a.salidaCortesia?' · Desplazamiento de cortesía':''}${a.manoObra?' · Mano de obra':''} · PDF: ${url}${a.dispositivo?' · Dispositivo: '+limpiarNombreDispositivo(a.dispositivo):''}${a.uid?' · Referencia app: '+a.uid:''}`};
   if(a.tipoCobro==='Bono')f.BonoLookupId=String(a.bonoId);else if(a.spAlbaranId)f.BonoLookupId=null;
   if(columnas.includes('ServicioLookupId'))f.ServicioLookupId=a.tipoCobro==='Contrato'?String(a.servicioId):null;
-  for(const [k,v] of Object.entries({TipoCobro:a.tipoCobro||'Facturable',Origen:'App Albaranes',EnlacePDF:url,Actuacion:a.actuacionNombre||'',Salida:!!a.salida,HorasFacturables:Number(a.horasFacturables)||0,SalidaFacturable:!!a.salidaFacturable,ImporteFacturable:Number(a.importeFacturable)||0}))if(columnas.includes(k))f[k]=v;
+  for(const [k,v] of Object.entries({TipoCobro:a.tipoCobro||'Facturable',Origen:'App Albaranes',EnlacePDF:url,Actuacion:a.actuacionNombre||'',Salida:!!a.salida&&!a.salidaCortesia,HorasFacturables:Number(a.horasFacturables)||0,SalidaFacturable:!!a.salidaFacturable,ImporteFacturable:Number(a.importeFacturable)||0}))if(columnas.includes(k))f[k]=v;
   return f;
 }
 async function subirDocumento(a){const c=await config();if(a.spEntorno&&a.spEntorno!==(c.demo?'demo':c.siteId))throw new Error('Este albarán pertenece a otro entorno Microsoft 365.');if(!(a.tecnico||c.tecnico).trim())throw new Error('Configura el nombre del técnico en Microsoft 365.');let meta=await obtener('spMeta',1);if(!meta){await sincronizar();meta=await obtener('spMeta',1);}const base=lista(c,'Albaranes');
@@ -245,7 +245,7 @@ async function cambiarIdCliente(tarea,real){const tmp=tarea.id;localStorage.setI
 
 export async function prepararDemo(){
   const c=await config();if(!c.demo)return;for(const n of Object.keys(c.listas))c.listas[n]=n;c.siteId='demo';const fecha=hoy();let d=await obtener('demoGraph','datos');
-  if(!d)d={id:'datos',Clientes:[{id:'1',Title:'Taller Ejemplo',NIF:'DEMO-1',Activo:true},{id:'2',Title:'Comercio Ejemplo',Activo:true},{id:'3',Title:'Oficina Ejemplo',Activo:true}],Bonos:[{id:'1',Title:'Bono 12 horas',ClienteLookupId:'1',HorasContratadas:12,FechaCompra:fecha,Estado:'Activo'}],Servicios:[],Albaranes:[],Ajustes:[{id:'1',Title:'PrecioHora',Valor:'45'}],carpetas:[{id:'root',name:'OneDrive de ejemplo',folder:{}}]};
+  if(!d)d={id:'datos',Clientes:[{id:'1',Title:'Taller Ejemplo',NIF:'DEMO-1',Activo:true},{id:'2',Title:'Comercio Ejemplo',Activo:true},{id:'3',Title:'Oficina Ejemplo',Activo:true}],Bonos:[{id:'1',Title:'Bono 12 horas',ClienteLookupId:'3',HorasContratadas:12,FechaCompra:fecha,Estado:'Activo'}],Servicios:[],Albaranes:[],Ajustes:[{id:'1',Title:'PrecioHora',Valor:'45'}],carpetas:[{id:'root',name:'OneDrive de ejemplo',folder:{}}]};
   if(!d.Ajustes.some(a=>a.Title==='TecnicosApp')){d.Ajustes.push({id:String(Math.max(0,...d.Ajustes.map(a=>Number(a.id)||0))+1),Title:'TecnicosApp',Valor:JSON.stringify({version:1,tecnicos:[{email:CUENTA_DEMO.username,nombre:CUENTA_DEMO.name,serie:'DM',activo:true}]})});await guardar('demoGraph',d);}
   // Demostración: tipos de servicio y algún TPV / Balanza para ver las etiquetas de color.
   if(!d.TiposServicio){d.TiposServicio=[{id:'10',Title:'Sistemas'},{id:'11',Title:'TPV'},{id:'12',Title:'Balanza'},{id:'13',Title:'Microsoft 365'},{id:'14',Title:'Control de presencia'}];

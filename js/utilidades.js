@@ -1,4 +1,4 @@
-export const VERSION='1.8.31';
+export const VERSION='1.8.32';
 export const moneda = valor => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(Number(valor) || 0);
 export const decimal = valor => new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(Number(valor) || 0);
 export const hoy = () => { const f = new Date(); return `${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`; };
@@ -24,11 +24,12 @@ export function formularioDatos(form) { return Object.fromEntries(new FormData(f
 export function insignia(x) { const a=typeof x==='object'&&x?x:{estado:x}; if(a.estado!=='firmado')return '<span class="insignia pendiente">Pendiente</span>'; const [clase,texto]=a.soloLectura||typeof x!=='object'?['firmado','Firmado']:a.enviadoOficina?['firmado','Enviado']:a.correoPendiente?['sin-enviar','Envío pendiente']:['sin-enviar','Firmado sin enviar']; return `<span class="insignia ${clase}">${texto}</span>`; }
 // 1.8.31: en un albarán sin cargo cada línea guarda precio 0 (lo que se cobra) y en precioSinCargo el normal, que es el que se enseña.
 export const precioVisible=l=>l.precioSinCargo??l.precio;
+export const importeVisible=l=>redondear(l.cantidad*(l.cortesia?l.precio:precioVisible(l)));
 // Filas del total para la pantalla y el PDF: sin cargo, la base normal y un descuento del 100 %.
-export function filasTotales(lineas) {const t=totales(lineas),bruto=totales(lineas.map(l=>({...l,precio:precioVisible(l)}))).base,descuento=redondear(bruto-t.base);
+export function filasTotales(lineas) {const t=totales(lineas),bruto=redondear(lineas.reduce((n,l)=>n+importeVisible(l),0)),descuento=redondear(bruto-t.base);
   return descuento>0&&t.base===0?[['Base imponible',moneda(bruto)],['Descuento 100 % (sin cargo)',moneda(-descuento)],['Total',moneda(0)]]
     :[['Base imponible',moneda(t.base)],...Object.entries(t.tipos).map(([iva,v])=>[`IVA ${decimal(iva)} %`,moneda(v)]),['Total',moneda(t.total)]];}
-export function htmlTotales(lineas) {return `<div class="totales">${filasTotales(lineas).map(([n,v],i,f)=>`<div class="total-fila${i===f.length-1?' gran-total':''}"><span>${n}</span><span>${v}</span></div>`).join('')}</div>`;}
+export function htmlTotales(lineas) {return `<div class="totales">${filasTotales(lineas).map(([n,v],i,f)=>`<div class="total-fila${i===f.length-1?' gran-total':''}"><span>${escapar(n)}</span><span>${escapar(v)}</span></div>`).join('')}</div>`;}
 export function csvFilas(texto) {
   const filas=[];let fila=[],valor='',comillas=false;
   texto=texto.replace(/^\uFEFF/,'');
