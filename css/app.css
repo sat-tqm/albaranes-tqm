@@ -26,6 +26,8 @@ main:focus{outline:none}
 .albaran-compacto .albaran-principal .campos{grid-template-columns:1fr 1fr}.albaran-compacto .albaran-principal .campo.ancho,.albaran-compacto .albaran-principal .campos>.campo:has(textarea){grid-column:1/-1}
 .albaran-compacto #nuevo-cliente{position:absolute;right:0;top:-6px;min-height:36px;padding:4px 12px;font-size:14px}.albaran-compacto .campo:has(#clienteId){position:relative}
 .albaran-compacto .fila{gap:6px}.albaran-compacto .ahora{min-height:44px;padding:4px 8px;font-size:13px;flex:0 0 auto}.albaran-compacto input[type=time]{padding:10px 8px;min-width:0}
+/* 1.8.37: en el móvil la hora no cabía al lado de «Ahora»; el botón pasa debajo y la hora ocupa todo el ancho. */
+.albaran-compacto .fila:has(> input[type=time]){flex-direction:column;align-items:stretch}.albaran-compacto .fila>input[type=time]{width:100%;text-align:center}.albaran-compacto .fila:has(> input[type=time]) .btn{min-height:36px;width:100%}
 .albaran-compacto #horas{margin:0;padding:6px 10px;font-size:13px}.albaran-compacto #horas:empty{display:none}.albaran-compacto textarea{min-height:70px}
 .albaran-compacto #control-horas .saldo{display:none}.albaran-compacto #control-horas #resumen-cobro,.albaran-compacto #control-horas #aviso-cobro{display:none}.albaran-compacto #control-horas .check{margin:8px 0 0}
 .guardar-fijo{flex-wrap:wrap!important;gap:8px}.cobro-linea{flex-basis:100%;margin:0;font-size:13px;line-height:1.35;color:var(--color-text);text-align:center}.cobro-linea:empty{display:none}
