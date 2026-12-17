@@ -42,5 +42,7 @@ export async function tecnicoCuenta(){
   return {nombre:c.nombre||c.email,serie:(await obtener('empresa',1)).serie};
 }
 
-export async function permisosCuenta(){return normalizarPerfil(estado.cuenta&&estado.modo==='gestion'?await tecnicoCuenta()||{}:{}).permisos;}
+// 17/12/2026: el perfil externo solo se aplica con cuenta en Gestión.
+export async function perfilCuenta(){return normalizarPerfil(estado.cuenta&&estado.modo==='gestion'?await tecnicoCuenta()||{}:{});}
+export async function permisosCuenta(){return (await perfilCuenta()).permisos;}
 export async function exigirPermisoCuenta(clave){if(!(await permisosCuenta())[clave])throw new Error(AVISO_PERMISO);}

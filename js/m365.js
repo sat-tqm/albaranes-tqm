@@ -180,6 +180,8 @@ export function leerTecnicosApp(ajustes){
 }
 // 17/12/2026 · 1.8.38: un ajuste ausente o inválido no interrumpe la sincronización.
 export function leerAperturaAnio(ajustes){try{const a=ajustes.find(a=>a.Title==='AperturaAnio'),texto=typeof a?.ValorLargo==='string'&&a.ValorLargo.trim()?a.ValorLargo:a?.Valor,d=JSON.parse(texto);return Number.isInteger(d?.anio)&&d.anio>=2000&&d.anio<=9999?d.anio:null;}catch{return null;}}
+// 17/12/2026: los precios del técnico admiten cero y descartan valores inválidos.
+export function leerPrecioTecnico(ajustes,nombre,defecto){const v=ajustes.find(a=>a.Title===nombre)?.Valor,n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:defecto;}
 let sincronizacion;
 export function sincronizar(opciones={}){if(!sincronizacion)sincronizacion=sincronizarDatos(opciones).finally(()=>{sincronizacion=null;});return sincronizacion;}
 async function sincronizarDespues(){if(sincronizacion)await sincronizacion.catch(()=>{});return sincronizar();}
@@ -190,9 +192,9 @@ async function sincronizarDatos({avisar=true}={}){const inicio=new Date().toISOS
   for(const t of await listar('colaClientes')){if(t.entorno!==(c.demo?'demo':c.siteId))continue;if(t.alta)datos.Clientes.push({...t.campos,id:t.id,Activo:true,pendiente:true});else{const x=datos.Clientes.find(y=>y.id===t.id);if(x)Object.assign(x,t.campos,{pendiente:true});}}
   // Tipos de servicio (TPV, Balanza…) para las etiquetas de color: la lista se lee por su nombre; si falla, la app los deduce.
   let tiposServicio={},lecturasCompletas=true;try{tiposServicio=Object.fromEntries((await paginas(`/sites/${enc(c.siteId)}/lists/TiposServicio/items?expand=fields`)).filter(x=>x.fields?.Activo!==false).map(x=>[String(x.id),String(x.fields?.Title||'')]));}catch{tiposServicio={};lecturasCompletas=false;}
-  const precio=Number(datos.Ajustes.find(a=>a.Title==='PrecioHora')?.Valor)||45;
+  const precio=leerPrecioTecnico(datos.Ajustes,'PrecioHora',45);
   if(await config()!==c)throw new Error('La configuración cambió durante la actualización. Vuelve a actualizar.');
-  await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:unirBonosCompartidos(datos.Bonos,datos.Ajustes),spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,reglasCobro:leerReglasCobro(datos.Ajustes),aperturaAnio:leerAperturaAnio(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
+  await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:unirBonosCompartidos(datos.Bonos,datos.Ajustes),spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,desplazamientoTecnico:leerPrecioTecnico(datos.Ajustes,'DesplazamientoTecnico',20),reglasCobro:leerReglasCobro(datos.Ajustes),aperturaAnio:leerAperturaAnio(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
   if(lecturasCompletas)await apartarEliminados(datos.Albaranes,{entorno:c.demo?'demo':c.siteId,inicio,confirmar:id=>graph(lista(c,'Albaranes')+'/items/'+enc(id))});
   await aplicarTarifasGestion(leerTarifasApp(datos.Ajustes));
   window.dispatchEvent(new Event('gestion-actualizada'));if(avisar)aviso('Datos de Gestión TQM actualizados.');
