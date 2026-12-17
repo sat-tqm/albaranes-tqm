@@ -42,7 +42,8 @@ export function botonesServicio(tipos={},encontradas=[]){
   for(const e of encontradas)if(e)set.add(e);
   return [...set].sort(ordenar);
 }
-export function chipServicio(etiqueta,escapar){const [fondo,texto]=colorServicio(etiqueta);return `<span class="chip-servicio" style="background:${fondo};color:${texto}">${escapar(etiqueta)}</span>`;}
+// contratado (1.8.41): marca «✓ Servicio» en las etiquetas que pueden ir con o sin servicio (TPV, Balanza…).
+export function chipServicio(etiqueta,escapar,contratado=false){const [fondo,texto]=colorServicio(etiqueta);return `<span class="chip-servicio${contratado?' chip-con-servicio':''}" style="background:${fondo};color:${texto}"${contratado?' title="Con servicio contratado"':''}>${escapar(etiqueta)}${contratado?' ✓ Servicio':''}</span>`;}
 
 // Zonas de desplazamiento (1.8.3), las mismas que el campo «Zona» de la ficha del cliente en Gestión.
 export const ZONAS=['Bidasoa','Donostialdea','Goierri','Eibar','Otras zonas'];
