@@ -1,5 +1,5 @@
 import { permisosCuenta } from './cuentas.js';
-import { resumenCobro } from './horas.js';
+import { resumenCobro, lineaAFacturar } from './horas.js';
 import { cargarImagen, moneda, decimal, redondear, filasTotales, precioVisible, importeVisible, fecha, fechaHora, horas, textoLinea } from './utilidades.js';
 const ANCHO=1240, ALTO=1754, MARGEN=76, LIMITE=1620;
 // Divide también palabras sin espacios para no desbordar una columna.
@@ -18,6 +18,7 @@ export async function generarPDF(a,empresa){
   titulo('Datos del servicio');texto(`Técnico: ${a.tecnico||'—'}`,{tam:21});if(empresa.mostrarHoras)texto(`Inicio: ${a.horaInicio||'—'}  ·  Fin: ${a.horaFin||'—'}  ·  Duración: ${horas(a.horaInicio,a.horaFin)||'—'}`,{tam:21});y+=22;
   texto(`Tipo de cobro: ${a.tipoCobro||'Facturable'}${a.manoObra?'':` · Horas a computar: ${decimal(a.horasComputar)}`}`,{tam:21});if(a.tipoCobro==='Bono'&&a.horasRestantesBono!==undefined)texto(`Horas restantes del bono tras este servicio: ${decimal(a.horasRestantesBono)} h`,{tam:21});y+=12;
   if(resumenCobro(a,permisos.importes))texto(resumenCobro(a,permisos.importes),{tam:21});
+  const aFacturar=lineaAFacturar(a,empresa.mostrarImportes&&permisos.importes);if(aFacturar){texto(aFacturar,{tam:22,peso:700,color:'#1E539F'});y+=18;}
   if(a.trabajoRealizado){titulo('Trabajo realizado');texto(a.trabajoRealizado);y+=25;}
   titulo('Actuaciones y materiales');
   const economico=empresa.mostrarImportes&&permisos.importes,anchoDescripcion=economico?490:865;

@@ -4,6 +4,7 @@ import { permisosCuenta } from './cuentas.js';
 import { guardar, obtener, listar } from './db.js';
 import { puedeEnviarCorreo, enviarCorreoM365, config } from './m365.js';
 import { generarPDF, nombrePDF } from './pdf.js';
+import { lineaAFacturar } from './horas.js';
 import { aviso, descargar, fecha, decimal, moneda, totales, horas, filasTotales, importeVisible, separarCorreos } from './utilidades.js';
 export async function prepararOficina(a,empresa){const blob=await generarPDF(a,empresa);return new File([blob],nombrePDF(a),{type:'application/pdf'});}
 export function validarDestinatarios(texto){const correos=String(texto||'').trim();if(!correos)return '';if(correos.split(',').some(v=>!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(v.trim())))throw new Error('Configura un email de la oficina válido en Ajustes o Gestión TQM.');return correos.split(',').map(v=>v.trim()).join(', ');}
@@ -54,6 +55,7 @@ export function textoAlbaran(a,{importes=false,horario=false,maximo}={}){
   const resumen=[];if(a.horasComputar!==undefined&&!a.manoObra)resumen.push('Horas: '+decimal(a.horasComputar));
   resumen.push('Desplazamiento: '+(!a.salida?'no':a.sinCargo||a.tipoCobro==='Sin cargo'?'sin cargo':a.salidaCortesia?'de cortesía':a.salidaIncluida?'incluido':'facturable'));
   if(a.tipoCobro)resumen.push('Tipo de cobro: '+a.tipoCobro);
+  const aFacturar=lineaAFacturar(a,importes);if(aFacturar)resumen.push(aFacturar);
   if(importes)resumen.push(...filasTotales(lineas).map(([n,v])=>n+': '+v));
   bloques.push(resumen.join('\n'));return bloques.join('\n\n');
 }
