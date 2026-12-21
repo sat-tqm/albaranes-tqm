@@ -265,7 +265,7 @@ body:has(.ventana-clientes[open]){overflow:hidden}
 .cabecera-desplazamiento{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .cortesia-salida{display:flex;align-items:center;gap:8px;min-height:36px;white-space:nowrap;cursor:pointer}.cortesia-salida:has(input:checked){color:#8a4b00}.detalle-cobro.con-cortesia{background:#fff8e6;border-left-color:#b77900}
 .cortesia-salida[hidden]{display:none}
-.campo-desplazamiento select{width:100%;min-width:0;font-size:14px;font-weight:600}
+.campo-actuacion select,.campo-desplazamiento select{width:100%;min-width:0;font-size:14px;font-weight:600}
 .mini-salida{display:block;margin-top:4px}
 
 .albaran-compacto #control-horas .campo-precio-manoobra{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
