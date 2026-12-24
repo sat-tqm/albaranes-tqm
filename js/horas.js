@@ -62,7 +62,9 @@ export async function controlCliente(clienteId,excluirId=null,fecha=new Date()) 
   const local=locales.filter(a=>!a.eliminadoGestion&&a.id!==excluirId&&a.spClienteId);
   const sustituidos=new Set(local.filter(a=>a.spAlbaranId).map(a=>String(a.spAlbaranId)));
   const excluido=locales.find(a=>a.id===excluirId);if(excluido?.spAlbaranId&&!excluido.eliminadoGestion)sustituidos.add(String(excluido.spAlbaranId));
-  const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))).concat(local.map(a=>({id:'local-'+a.id,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.manoObraCortesia?0:a.horasComputar||0,Salida:!!a.salida&&!a.salidaCortesia,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
+  // 1.8.48: los anulados en Gestión no gastan bono ni contrato, tampoco la copia del móvil que los creó.
+  const anulados=new Set(remotos.filter(a=>String(a.Anulacion||'').trim()).map(a=>String(a.id)));
+  const documentos=remotos.filter(a=>!sustituidos.has(String(a.id))&&!anulados.has(String(a.id))).concat(local.filter(a=>!anulados.has(String(a.spAlbaranId))).map(a=>({id:'local-'+a.id,Title:a.numero||'Borrador',Fecha:a.fecha,Horas:a.manoObraCortesia?0:a.horasComputar||0,Salida:!!a.salida&&!a.salidaCortesia,BonoLookupId:a.tipoCobro==='Bono'?a.bonoId:null,ServicioLookupId:a.tipoCobro==='Contrato'?a.servicioId:null,pendiente:a.estadoSubida!=='Subido a Gestión TQM'})));
   const propio=b=>Number(String(b.ClienteLookupId)===String(clienteId));
   const b=bonos.filter(b=>esBonoDe(b,clienteId)&&normalizar(b.Estado)!=='cerrado').sort((a,b)=>propio(b)-propio(a)||String(b.FechaCompra).localeCompare(String(a.FechaCompra))||Number(b.id)-Number(a.id))[0];
   // Tarifa con contrato (1.8.3): cualquier servicio contratado (TPV, Balanza, Básico, Estándar o Bono) da el precio «con contrato» en lo que no esté incluido.

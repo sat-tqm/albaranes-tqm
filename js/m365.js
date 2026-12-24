@@ -237,7 +237,7 @@ async function subirDocumento(a){const c=await config();if(a.spEntorno&&a.spEnto
   if(c.carpetaOneDrive){const r=await subirArchivo(c.carpetaOneDrive.driveId?'/drives/'+enc(c.carpetaOneDrive.driveId):'/me/drive',c.carpetaOneDrive.id,[year],nombre,pdf);a.pdfOneDriveUrl=r.webUrl;await guardar('albaranes',a);}
   const fields=camposSubida({...a,dispositivo:await asegurarNombreDispositivo()},c,meta.columnas.Albaranes||[]);
   if(a.spAlbaranId)await graph(base+'/items/'+enc(a.spAlbaranId)+'/fields',{method:'PATCH',body:fields});else {const r=await graph(base+'/items',{method:'POST',body:{fields}});a.spAlbaranId=String(r.id);}
-  await guardar('spAlbaranes',{id:a.spAlbaranId,...fields});
+  const anulacion=(await obtener('spAlbaranes',a.spAlbaranId))?.Anulacion;await guardar('spAlbaranes',{id:a.spAlbaranId,...fields,...(anulacion?{Anulacion:anulacion}:{})});
   await guardar('albaranes',{...a,subidoEn:new Date().toISOString(),estadoSubida:'Subido a Gestión TQM',errorSubida:''});
 }
 export async function procesarCola(){if(navigator.locks)return navigator.locks.request('tqm-cola-subida',{ifAvailable:true},lock=>lock?procesarColaInterna():undefined);return procesarColaInterna();}
