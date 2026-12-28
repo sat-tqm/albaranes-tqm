@@ -282,3 +282,17 @@ body:has(.ventana-clientes[open]){overflow:hidden}
 .campo-correos{min-width:0}.campo-correos [data-correos]{display:grid;gap:8px}.correo-fila{display:flex;align-items:center;gap:8px;min-width:0}.correo-fila input{flex:1;width:100%;min-width:0}.correo-fila .btn{flex:none;padding:8px;min-width:48px}.campo-correos>[data-anadir-correo]{align-self:flex-start}.correos-envio .check{overflow-wrap:anywhere;justify-content:flex-start}.correos-envio .check input[type=radio]{width:24px;height:24px;min-height:24px;flex:none;margin:0;padding:0}.correos-envio fieldset{min-width:0;margin:16px 0;border:1px solid #dfe6ec;border-radius:8px;padding:12px}
 .solo-servicio{display:flex;align-items:center;gap:8px;font-size:.9rem;color:#334155;padding:2px 2px 8px;cursor:pointer}.solo-servicio input{width:20px;height:20px;margin:0}
 .chip-con-servicio{box-shadow:inset 0 0 0 1.5px currentColor}
+/* 1.8.49: ventana «Enviar parte por email» compacta, con Cancelar y Enviar siempre a la vista */
+dialog:has(>.correos-envio){width:calc(100% - 16px);max-width:440px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:14px 14px 0;overscroll-behavior:contain}
+.correos-envio h2{margin:0 0 6px;font-size:1.15rem}
+.correos-envio .para-correo{margin:0 0 8px;font-size:.88rem;line-height:1.35}
+.correos-envio fieldset{margin:8px 0;padding:4px 10px 8px}
+.correos-envio legend{padding:0 4px;font-size:.88rem}
+.correos-envio .check{margin:0;padding:3px 0;min-height:36px;gap:8px;font-size:.92rem;line-height:1.25}
+.correos-envio .check input,.correos-envio .check input[type=radio]{width:22px;height:22px;min-height:22px;flex:none;margin:0}
+.correos-envio .campo-correos{gap:4px;margin:0}
+.correos-envio .campo-correos input{scroll-margin-bottom:88px;min-height:40px;padding:8px 10px;font-size:16px}
+.correos-envio .campo-correos .btn{min-height:36px;padding:6px 10px;font-size:14px}
+.correos-envio .nota{margin:6px 0;padding:8px 10px;font-size:.8rem;line-height:1.35}
+.correos-envio .acciones{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:row;gap:8px;margin:0 -14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2eaf0}
+.correos-envio .acciones .btn{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px}
