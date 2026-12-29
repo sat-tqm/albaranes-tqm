@@ -1,3 +1,4 @@
+import { leerArticulos } from './articulos.js';
 import { pedirSalida } from './dialogos.js';
 import { normalizarPerfil } from './permisos.js';
 import { CUENTA_DEMO, cuentaElegida, elegirSesion, cerrarSesionLocal, conexionCompartida } from './cuentas.js';
@@ -75,7 +76,7 @@ const cuentaMSAL=()=>msalApp?.getAllAccounts().find(a=>a.homeAccountId===cuentaE
 const ocupadaSesion=()=>document.body.classList.contains('editando')||!!document.querySelector('dialog[open]')||/^#(?:editor|firma|cliente|tarifa)(?:\/|$)/.test(location.hash);
 const falloRed=e=>!navigator.onLine||['no_network_connectivity','network_error','post_request_failed','get_request_failed'].includes(e?.errorCode)||e instanceof TypeError;
 function limpiarSesion(){for(const k of ['tqm-sesion-intento','tqm-sesion-cuenta','tqm-sesion-ruta'])sessionStorage.removeItem(k);document.querySelector('.aviso-sesion')?.remove();ambitosPendientes=null;}
-function errorSesion(ambitos){ambitosPendientes=ambitos||scopes();mostrarSesion();const e=new Error('Microsoft ha cerrado tu sesión. Puedes seguir trabajando.');e.sesion=true;return e;}
+function errorSesion(ambitos,silencioso=false){ambitosPendientes=ambitos||scopes();if(!silencioso)mostrarSesion();const e=new Error('Microsoft ha cerrado tu sesión. Puedes seguir trabajando.');e.sesion=true;return e;}
 // Cerrado con la ✕, no vuelve a salir solo hasta abrir de nuevo la app; sí al pulsar Actualizar.
 let sesionCerrada=false;
 export function mostrarSesion({forzar=false}={}){if(document.querySelector('.aviso-sesion')||sesionCerrada&&!forzar)return;const caja=document.createElement('div');caja.className='aviso-sesion';caja.setAttribute('role','status');caja.innerHTML='<span>Microsoft ha cerrado tu sesión. Puedes seguir trabajando.</span><button type="button" class="btn pequeno">Volver a conectar</button><button type="button" aria-label="Cerrar">✕</button>';const botones=caja.querySelectorAll('button');botones[0].onclick=()=>reconectar().catch(e=>{if(!e.sesion)aviso(e.message,true);});botones[1].onclick=()=>{sesionCerrada=true;caja.remove();};document.body.append(caja);}
@@ -89,12 +90,12 @@ export async function recuperarSesion({redirigir=false}={}){
   if(redirigir&&intentoSesion&&!sessionStorage.getItem('tqm-sesion-intento')&&!ocupadaSesion()){sessionStorage.setItem('tqm-sesion-intento','1');const c=prepararReconexion();try{await msalApp.loginRedirect({scopes:scopes(),loginHint:c.email,prompt:'none',state:location.hash});}catch{} }
   return false;
 }
-async function token(ambitos){if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');if(!cuentaMSAL())await recuperarSesion();const activa=cuentaMSAL();if(!activa)throw errorSesion();try{const r=await msalApp.acquireTokenSilent({scopes:ambitos||scopes(),account:activa});limpiarSesion();return r.accessToken;}catch(e){if(ambitos&&e instanceof window.msal.InteractionRequiredAuthError){const x=new Error('Falta el permiso para enviar correo desde la app (Ajustes › Microsoft 365).');x.sinPermiso=true;throw x;}if(e instanceof window.msal.InteractionRequiredAuthError)throw errorSesion(ambitos);throw e;}}
-export async function graph(ruta,{method='GET',body,headers={},ambitos}={}){
+async function token(ambitos,silencioso=false){if(!msalApp||!cuenta())throw new Error('Conecta con Microsoft 365 para continuar.');if(!cuentaMSAL())await recuperarSesion();const activa=cuentaMSAL();if(!activa)throw errorSesion(undefined,silencioso);try{const r=await msalApp.acquireTokenSilent({scopes:ambitos||scopes(),account:activa});limpiarSesion();return r.accessToken;}catch(e){if(ambitos&&e instanceof window.msal.InteractionRequiredAuthError){const x=new Error('Falta el permiso para enviar correo desde la app (Ajustes › Microsoft 365).');x.sinPermiso=true;throw x;}if(e instanceof window.msal.InteractionRequiredAuthError)throw errorSesion(ambitos,silencioso);throw e;}}
+export async function graph(ruta,{method='GET',body,headers={},ambitos,silencioso=false}={}){
   if((await config()).demo)return graphDemo(ruta,{method,body});
   const url=ruta.startsWith('https://')?new URL(ruta):new URL(BASE+ruta);
   if(url.origin!=='https://graph.microsoft.com'||!url.pathname.startsWith('/v1.0/'))throw new Error('Dirección Graph no permitida.');
-  const acceso=await token(ambitos);
+  const acceso=await token(ambitos,silencioso);
   for(let intento=0;intento<5;intento++){
     const r=await fetch(url,{method,headers:{Authorization:'Bearer '+acceso,...(body instanceof Blob?{'Content-Type':body.type||'application/octet-stream'}:body?{'Content-Type':'application/json'}:{}),...headers},body:body===undefined?undefined:body instanceof Blob?body:JSON.stringify(body)});
     if([429,503].includes(r.status)&&intento<4){const retry=r.headers.get('Retry-After');const espera=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Math.max(0,Date.parse(retry)-Date.now())):1000*2**intento;await new Promise(ok=>setTimeout(ok,espera));continue;}
@@ -102,6 +103,35 @@ export async function graph(ruta,{method='GET',body,headers={},ambitos}={}){
     // 1.8.19: /me/sendMail responde 202 sin contenido; antes daba «Unexpected end of JSON input» aunque el correo salía.
     if(r.status===204||r.status===202)return null;const texto=await r.text();return texto?JSON.parse(texto):null;
   }
+}
+// Una descarga a la vez; cualquier fallo conserva la última lista válida.
+let descargaArticulos=null;
+export let ultimoErrorArticulos='';
+const entornoArticulos=c=>c.demo?'demo':c.siteId;
+export async function articulosGestion(){try{if(estado.modo!=='gestion')return [];const c=await config(),lista=await obtener('spArticulos','lista');return lista?.entorno===entornoArticulos(c)&&Array.isArray(lista.articulos)?lista.articulos:[];}catch{return [];}}
+export function actualizarArticulos(){
+  if(!descargaArticulos)descargaArticulos=descargarArticulos().finally(()=>{descargaArticulos=null;});
+  return descargaArticulos;
+}
+async function descargarArticulos(){
+  try{
+    if(estado.modo!=='gestion')return;
+    const c=await config(),entorno=entornoArticulos(c),anterior=await obtener('spArticulos','lista');let marca,generado,articulos;
+    if(c.demo){
+      marca='demo-1.8.51';generado='2026-12-29T12:00:00';
+      articulos=leerArticulos({version:2,articulos:Array.from({length:5},(_,i)=>({codigo:'DEMO-'+(i+1),nombre:['Cable ficticio','Adaptador ficticio','Conector ficticio','Soporte ficticio','Material ficticio sin precio'][i],precio:i===4?null:(i+1)*5,iva:21}))});
+    }else{
+      const meta=await graph(`/sites/${enc(c.siteId)}/drive/root:/GoldenSoft/goldensoft-articulos.json`,{silencioso:true});marca=meta.cTag||meta.eTag||'';
+      if(marca&&anterior?.entorno===entorno&&anterior.marca===marca){ultimoErrorArticulos='';return;}
+      const url=new URL(meta['@microsoft.graph.downloadUrl']);
+      if(url.protocol!=='https:'||!url.hostname.endsWith('.sharepoint.com')||url.username||url.password)throw new Error('Dirección de descarga no permitida.');
+      const controlador=new AbortController(),tiempo=setTimeout(()=>controlador.abort(),30000);
+      try{const r=await fetch(url.href,{cache:'no-store',signal:controlador.signal,credentials:'omit'});if(!r.ok)throw new Error('Descarga de artículos ('+r.status+').');const datos=JSON.parse((await r.text()).replace(/^\uFEFF/,''));articulos=leerArticulos(datos);generado=typeof datos.generado==='string'?datos.generado:'';}finally{clearTimeout(tiempo);}
+      if(!articulos)throw new Error('El archivo de artículos no contiene una lista válida.');
+    }
+    if(await config()!==c||estado.modo!=='gestion')return;
+    await guardar('spArticulos',{id:'lista',entorno,marca,generado,actualizado:new Date().toISOString(),articulos});ultimoErrorArticulos='';
+  }catch(e){ultimoErrorArticulos=e?.message||'No se pudieron actualizar los artículos.';}
 }
 export async function paginas(ruta,opciones){const filas=[];while(ruta){const r=await graph(ruta,opciones);filas.push(...r.value);ruta=r['@odata.nextLink'];}return filas;}
 const enc=encodeURIComponent;
@@ -197,6 +227,7 @@ async function sincronizarDatos({avisar=true}={}){const inicio=new Date().toISOS
   await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:unirBonosCompartidos(datos.Bonos,datos.Ajustes),spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,desplazamientoTecnico:leerPrecioTecnico(datos.Ajustes,'DesplazamientoTecnico',20),reglasCobro:leerReglasCobro(datos.Ajustes),aperturaAnio:leerAperturaAnio(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
   if(lecturasCompletas)await apartarEliminados(datos.Albaranes,{entorno:c.demo?'demo':c.siteId,inicio,confirmar:id=>graph(lista(c,'Albaranes')+'/items/'+enc(id))});
   await aplicarTarifasGestion(leerTarifasApp(datos.Ajustes));
+  void actualizarArticulos();
   window.dispatchEvent(new Event('gestion-actualizada'));if(avisar)aviso('Datos de Gestión TQM actualizados.');
 }
 // Solo un 404 confirmado permite apartar un documento local.
@@ -218,7 +249,7 @@ export async function encolar(id){const c=await config(),a=await obtener('albara
 export function camposSubida(a,c,columnas){
   // Lista explícita: nunca enviar Importe ni Desplazamiento (saldo de Support).
   const url=a.pdfSharePointUrl||a.pdfOneDriveUrl||'';
-  const f={Title:a.numero,Fecha:new Date(a.fecha+'T12:00:00').toISOString(),ClienteLookupId:String(a.spClienteId),Tecnico:a.tecnico||c.tecnico,Horas:a.manoObraCortesia?0:Number(a.horasComputar)||0,Notas:`Albarán de la app Albaranes TQM · ${a.tipoCobro||'Facturable'} · ${(a.trabajoRealizado||'').slice(0,400)}${a.salidaCortesia?' · Desplazamiento de cortesía':''}${a.manoObra?(a.manoObra.tarifaId?' · Precio variable':' · Mano de obra'):''}${a.manoObraCortesia?` · Mano de obra de cortesía (${Number(a.horasComputar)||0} h)`:''} · PDF: ${url}${a.dispositivo?' · Dispositivo: '+limpiarNombreDispositivo(a.dispositivo):''}${a.uid?' · Referencia app: '+a.uid:''}`};
+  const f={Title:a.numero,Fecha:new Date(a.fecha+'T12:00:00').toISOString(),ClienteLookupId:String(a.spClienteId),Tecnico:a.tecnico||c.tecnico,Horas:a.manoObraCortesia?0:Number(a.horasComputar)||0,Notas:`Albarán de la app Albaranes TQM · ${a.tipoCobro||'Facturable'} · ${(a.trabajoRealizado||'').slice(0,400)}${a.lineas?.some(l=>l.sinPrecio)?' · Material sin precio: '+a.lineas.filter(l=>l.sinPrecio).length:''}${a.salidaCortesia?' · Desplazamiento de cortesía':''}${a.manoObra?(a.manoObra.tarifaId?' · Precio variable':' · Mano de obra'):''}${a.manoObraCortesia?` · Mano de obra de cortesía (${Number(a.horasComputar)||0} h)`:''} · PDF: ${url}${a.dispositivo?' · Dispositivo: '+limpiarNombreDispositivo(a.dispositivo):''}${a.uid?' · Referencia app: '+a.uid:''}`};
   if(a.tipoCobro==='Bono')f.BonoLookupId=String(a.bonoId);else if(a.spAlbaranId)f.BonoLookupId=null;
   if(columnas.includes('ServicioLookupId'))f.ServicioLookupId=a.tipoCobro==='Contrato'?String(a.servicioId):null;
   for(const [k,v] of Object.entries({TipoCobro:a.manoObraCortesia&&a.tipoCobro!=='Contrato'&&!(a.importeFacturable>0)&&!a.salidaFacturable?'Sin cargo':a.tipoCobro||'Facturable',Origen:'App Albaranes',EnlacePDF:url,Actuacion:a.actuacionNombre||'',Salida:!!a.salida&&!a.salidaCortesia,HorasFacturables:Number(a.horasFacturables)||0,SalidaFacturable:!!a.salidaFacturable,ImporteFacturable:Number(a.importeFacturable)||0}))if(columnas.includes(k))f[k]=v;

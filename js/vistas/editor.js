@@ -2,6 +2,7 @@
 import { esExterno } from '../permisos.js';
 import { recuadroTecnico, tarifasTecnico } from '../externo.js';
 import { normalizarPerfil } from '../permisos.js';
+import { articulosGestion } from '../m365.js';
 import { pedirLineaAlbaran, pedirTexto } from '../dialogos.js';
 import { AVISO_PERMISO } from '../permisos.js';
 import { tecnicoCuenta, perfilCuenta, permisosCuenta, exigirPermisoCuenta, AVISO_SERIE } from '../cuentas.js';
@@ -135,7 +136,7 @@ export async function editor(el,parametro){
   const importeLinea=l=>`${decimal(l.cantidad)}${permisos.importes?` × ${moneda(precioVisible(l))} · ${moneda(importeVisible(l))} sin IVA`:''}`;
   const pintarAutomaticas=()=>{const idDesplazamiento=form.elements.desplazamientoId?.value||'',esDesplazamiento=l=>!!idDesplazamiento&&String(l.actuacionId)===idDesplazamiento,autos=lineas.filter(l=>l.auto);
     for(const [id,lista] of [['detalle-actuacion',autos.filter(l=>!esDesplazamiento(l))],['detalle-desplazamiento',autos.filter(esDesplazamiento)]]){const n=el.querySelector('#'+id);if(!n)continue;const sel=form.elements[id==='detalle-actuacion'?'actuacionId':'desplazamientoId'],elegida=sel?.value?sel.selectedOptions[0]?.textContent:'';n.hidden=externo||(!lista.length&&!elegida);n.classList.toggle('con-cortesia',lista.some(l=>l.cortesia));n.innerHTML=externo?'':lista.length?lista.map(l=>`<p><span>${escapar(l.descripcion)}</span><small>${importeLinea(l)}</small></p>`).join(''):elegida?`<p><span>${escapar(elegida)}</span><small>${id==='detalle-actuacion'?(esVariable(form.elements.actuacionId?.value)?'Falta poner el precio':'Falta poner las horas'):'Falta poner los kilómetros'}</small></p>`:'';}};
-  const pintarLineas=()=>{el.querySelector('#lineas').innerHTML=lineas.map((l,i)=>l.auto?'':`<div class="linea" data-linea="${i}"><div class="linea-contenido"><div class="linea-titulo"><span class="tipo-linea">${l.tipo==='material'?'Material':'Actuación'}</span><span>${escapar(l.descripcion)}</span></div><small>${importeLinea(l)}</small></div><div class="linea-acciones"><button type="button" class="btn pequeno icono-linea" data-editar-linea="${i}" aria-label="Editar línea ${i+1}">✎</button><button type="button" class="btn pequeno icono-linea peligro" data-quitar-linea="${i}" aria-label="Quitar línea ${i+1}">✕</button></div></div>`).join('');pintarAutomaticas();actualizarTotales();};
+  const pintarLineas=()=>{el.querySelector('#lineas').innerHTML=lineas.map((l,i)=>l.auto?'':`<div class="linea" data-linea="${i}"><div class="linea-contenido"><div class="linea-titulo"><span class="tipo-linea">${l.tipo==='material'?'Material':'Actuación'}</span><span>${escapar(l.descripcion)}</span>${l.sinPrecio?'<span class="tipo-linea">Sin precio</span>':''}</div><small>${importeLinea(l)}</small></div><div class="linea-acciones"><button type="button" class="btn pequeno icono-linea" data-editar-linea="${i}" aria-label="Editar línea ${i+1}">✎</button><button type="button" class="btn pequeno icono-linea peligro" data-quitar-linea="${i}" aria-label="Quitar línea ${i+1}">✕</button></div></div>`).join('');pintarAutomaticas();actualizarTotales();};
   ajustarPreciosCliente=()=>{if(!repreciar)return;let cambio=false;const faltan=[];for(const l of lineas){if(l.auto||!conPrecioContrato(l))continue;let t=tarifaDe(l);if(!deGrupo(t)){const eq=equivalente(t.id,uso(t));const n=eq!==''?tarifas.find(x=>String(x.id)===String(eq)):null;if(!n){faltan.push(t.nombre);continue;}if(l.descripcion===t.nombre)l.descripcion=n.nombre;l.actuacionId=n.id;l.referencia=n.referencia||'';t=n;cambio=true;}const p=precioTarifa(t,control.tarifaContrato);if(l.precioSinCargo!==undefined){if(l.precioSinCargo!==p){l.precioSinCargo=p;cambio=true;}}else if(l.precio!==p){l.precio=p;cambio=true;}}if(faltan.length)aviso(externo?'Revisa las actuaciones: alguna ya no está disponible.':`Revisa las líneas ${faltan.map(n=>'«'+n+'»').join(', ')}: no tienen tarifa ${control.tarifaContrato?'con':'sin'} contrato.`,true);if(cambio)pintarLineas();};
   el.querySelector('#lineas').onclick=e=>{const editar=e.target.closest('[data-editar-linea]');if(editar){const l=lineas[Number(editar.dataset.editarLinea)];if(l&&!l.auto)void abrirLinea(l.tipo,l);return;}const b=e.target.closest('[data-quitar-linea]');if(!b||ventanaLinea)return;lineas.splice(Number(b.dataset.quitarLinea),1);modificado=true;pintarLineas();};
   let ventanaLinea=false;
@@ -147,7 +148,7 @@ export async function editor(el,parametro){
     const botones=el.querySelectorAll('.anadir-lineas button');botones.forEach(b=>b.disabled=true);
     try{
       const puedeGuardar=!linea&&!!permisos.tarifas&&(!deGestion||await esResponsable());
-      const resultado=await pedirLineaAlbaran({tipo,linea,precioSoloLectura:!!linea&&conPrecioContrato(linea),importes:permisos.importes,puedeGuardar,
+      const resultado=await pedirLineaAlbaran({tipo,linea,articulos:linea?[]:await articulosGestion(),precioSoloLectura:!!linea&&conPrecioContrato(linea),importes:permisos.importes,puedeGuardar,
         obtenerTarifas:tipo=>activas.filter(t=>tipo==='actuacion'?uso(t)==='manoObra'&&deGrupo(t):uso(t)==='otros'),
         precio:t=>precioTarifa(t,control.tarifaContrato),
         guardarTarifa:async(tipo,datos)=>{
@@ -164,7 +165,7 @@ export async function editor(el,parametro){
           const j=activas.findIndex(t=>String(t.id)===String(id));if(j<0)activas.push(guardada);else activas[j]=guardada;
           return guardada;
         }});
-      if(resultado&&!cerrado){if(linea){const precioAnterior=linea.precio;Object.assign(linea,resultado);if(linea.precio!==precioAnterior)delete linea.precioSinCargo;}else lineas.push(resultado);modificado=true;pintarLineas();if(!linea)el.querySelector('#lineas [data-linea]:last-child')?.scrollIntoView({block:'nearest'});}
+      if(resultado&&!cerrado){if(linea){const precioAnterior=linea.precio;Object.assign(linea,resultado);if(linea.articuloCodigo&&linea.precio>0)delete linea.sinPrecio;if(linea.precio!==precioAnterior)delete linea.precioSinCargo;}else lineas.push(resultado);modificado=true;pintarLineas();if(!linea)el.querySelector('#lineas [data-linea]:last-child')?.scrollIntoView({block:'nearest'});}
     }catch(e){aviso(e.message,true);}finally{ventanaLinea=false;botones.forEach(b=>b.disabled=false);}
   };
   el.querySelector('#abrir-actuacion').onclick=()=>abrirLinea('actuacion');

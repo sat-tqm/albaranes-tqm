@@ -1,4 +1,8 @@
-# Albaranes TQM · v1.8.34
+# Albaranes TQM · v1.8.51
+
+## Novedades 1.8.51
+
+Los artículos de GoldenSoft se actualizan en segundo plano desde `GoldenSoft/goldensoft-articulos.json` de Gestión y quedan disponibles sin cobertura al buscar en Añadir al albarán › Material. Una descarga fallida conserva la lista anterior. Los materiales sin precio se identifican en la app y en las Notas de Gestión; el catálogo se descarga aparte y no forma parte de las copias de seguridad. IndexedDB pasa a versión 5 y conserva los datos existentes.
 
 ## Novedades 1.8.34
 

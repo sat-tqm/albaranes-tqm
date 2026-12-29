@@ -15,8 +15,8 @@ function fin(tx){return new Promise((resolve,reject)=>{tx.oncomplete=()=>resolve
 export async function iniciarDB(nombre='albaranes-tqm'){
   if(conexion)conexion.close();
   if(!indexedDB)throw new Error('Este navegador no permite utilizar IndexedDB.');
-  const req=indexedDB.open(nombre,4);
-  req.onupgradeneeded=()=>{const db=req.result;for(const t of TABLAS.slice(4))if(!db.objectStoreNames.contains(t))db.createObjectStore(t,{keyPath:'id'});if(db.objectStoreNames.contains('empresa'))return;db.createObjectStore('empresa',{keyPath:'id'});db.createObjectStore('clientes',{keyPath:'id',autoIncrement:true});db.createObjectStore('actuaciones',{keyPath:'id',autoIncrement:true});const a=db.createObjectStore('albaranes',{keyPath:'id',autoIncrement:true});a.createIndex('clienteId','clienteId');a.createIndex('numero','numero',{unique:true});};
+  const req=indexedDB.open(nombre,5);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('spArticulos'))db.createObjectStore('spArticulos',{keyPath:'id'});for(const t of TABLAS.slice(4))if(!db.objectStoreNames.contains(t))db.createObjectStore(t,{keyPath:'id'});if(db.objectStoreNames.contains('empresa'))return;db.createObjectStore('empresa',{keyPath:'id'});db.createObjectStore('clientes',{keyPath:'id',autoIncrement:true});db.createObjectStore('actuaciones',{keyPath:'id',autoIncrement:true});const a=db.createObjectStore('albaranes',{keyPath:'id',autoIncrement:true});a.createIndex('clienteId','clienteId');a.createIndex('numero','numero',{unique:true});};
   req.onblocked=()=>{document.getElementById('contenido').textContent='Cierra otras pestañas de Albaranes TQM para actualizar la base de datos.';};
   conexion=await peticion(req);conexion.onversionchange=()=>{conexion.close();location.reload();};
   if(!await obtener('empresa',1)){
