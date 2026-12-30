@@ -1,4 +1,8 @@
-# Albaranes TQM · v1.8.52
+# Albaranes TQM · v1.8.53
+
+## Novedades 1.8.53
+
+- Misma versión que Gestión TQM. Sin cambios en la app.
 
 ## Novedades 1.8.52
 
