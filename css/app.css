@@ -296,3 +296,10 @@ dialog:has(>.correos-envio){width:calc(100% - 16px);max-width:440px;max-height:c
 .correos-envio .nota{margin:6px 0;padding:8px 10px;font-size:.8rem;line-height:1.35}
 .correos-envio .acciones{position:sticky;bottom:0;z-index:1;display:flex;flex-direction:row;gap:8px;margin:0 -14px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e2eaf0}
 .correos-envio .acciones .btn{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px}
+
+/* Lector local de etiquetas: controles cómodos también en móvil. */
+.dialogo-escaner{width:min(32rem,calc(100vw - 2rem));max-height:90dvh;overflow:auto;box-sizing:border-box}
+.dialogo-escaner .botones-foto{display:flex;flex-wrap:wrap;gap:.6rem}
+.dialogo-escaner .btn{min-height:44px;white-space:normal}
+.dialogo-escaner .candidato{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;margin:.6rem 0;overflow-wrap:anywhere}
+.dialogo-escaner pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12rem;overflow:auto}

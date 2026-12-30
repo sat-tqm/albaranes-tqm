@@ -1,4 +1,8 @@
-# Albaranes TQM · v1.8.51
+# Albaranes TQM · v1.8.52
+
+## Novedades 1.8.52
+
+Escanear etiqueta desde Material o Fotos propone hasta cinco artículos para elegir y confirmar. La foto se procesa en el dispositivo y no se guarda ni se envía. El lector local se descarga al primer uso y conserva su caché para trabajar sin cobertura, también al actualizar la app.
 
 ## Novedades 1.8.51
 

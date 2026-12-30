@@ -1,0 +1,2 @@
+tesseract.js 7.0.0, tesseract.js-core 7.0.0 (Apache-2.0) y @tesseract.js-data/eng 1.0.0 4.0.0_best_int (MIT).
+Copiados sin cambios desde npm el 30/12/2026. Solo se descargan al usar «Escanear etiqueta».
