@@ -186,6 +186,7 @@ fieldset.sin-borde{border:0;padding:0;margin:0;min-width:0}
 
 /* 1.8.25: alta de líneas compacta, con desplazamiento solo dentro de la ventana. */
 .anadir-lineas,.pestanas-linea,.acciones-linea{display:flex;flex-wrap:nowrap;gap:6px;align-items:center}
+.anadir-lineas{flex-wrap:wrap}
 .anadir-lineas .btn.pequeno,.dialogo-linea .btn.pequeno{min-height:36px;padding:7px 10px;font-size:14px;white-space:nowrap}
 .dialogo-linea{width:calc(100% - 16px);max-width:420px;max-height:90vh;max-height:90dvh;padding:14px;overflow:auto;overscroll-behavior:contain}
 body:has(.dialogo-linea[open]){overflow:hidden}
