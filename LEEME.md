@@ -1,4 +1,13 @@
-# Albaranes TQM · v1.8.53
+# Albaranes TQM · v1.8.55
+
+## Novedades 1.8.55
+
+- Permiso «Añadir material y artículos» en Gestión TQM: activado para responsables y técnicos; sin él, solo actuaciones (sin catálogo ni escáner, y el catálogo no se guarda en el móvil).
+- El material escrito a mano por alguien sin permiso de importes queda marcado «Sin precio».
+
+## Novedades 1.8.54
+
+- El botón «Escanear etiqueta» pasa de Fotos a Material y actuaciones.
 
 ## Novedades 1.8.53
 

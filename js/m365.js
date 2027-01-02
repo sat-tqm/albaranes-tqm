@@ -1,7 +1,7 @@
 import { leerArticulos } from './articulos.js';
 import { pedirSalida } from './dialogos.js';
 import { normalizarPerfil } from './permisos.js';
-import { CUENTA_DEMO, cuentaElegida, elegirSesion, cerrarSesionLocal, conexionCompartida } from './cuentas.js';
+import { permisosCuenta, CUENTA_DEMO, cuentaElegida, elegirSesion, cerrarSesionLocal, conexionCompartida } from './cuentas.js';
 import { estado } from './estado.js';
 import { obtener, listar, guardar, eliminar, reemplazarTablas, copia, aplicarTarifasGestion } from './db.js';
 import { generarPDF, nombrePDF } from './pdf.js';
@@ -108,14 +108,16 @@ export async function graph(ruta,{method='GET',body,headers={},ambitos,silencios
 let descargaArticulos=null;
 export let ultimoErrorArticulos='';
 const entornoArticulos=c=>c.demo?'demo':c.siteId;
-export async function articulosGestion(){try{if(estado.modo!=='gestion')return [];const c=await config(),lista=await obtener('spArticulos','lista');return lista?.entorno===entornoArticulos(c)&&Array.isArray(lista.articulos)?lista.articulos:[];}catch{return [];}}
+// Sin permiso se vacía solo el catálogo; las líneas de los albaranes se conservan.
+async function permitirArticulosGestion(){if(estado.modo!=='gestion'||!estado.cuenta||(await permisosCuenta()).articulos)return true;ultimoErrorArticulos='';if(await obtener('spArticulos','lista'))await reemplazarTablas({spArticulos:[]});return false;}
+export async function articulosGestion(){try{if(estado.modo!=='gestion'||!await permitirArticulosGestion())return [];const c=await config(),lista=await obtener('spArticulos','lista');return lista?.entorno===entornoArticulos(c)&&Array.isArray(lista.articulos)?lista.articulos:[];}catch{return [];}}
 export function actualizarArticulos(){
   if(!descargaArticulos)descargaArticulos=descargarArticulos().finally(()=>{descargaArticulos=null;});
   return descargaArticulos;
 }
 async function descargarArticulos(){
   try{
-    if(estado.modo!=='gestion')return;
+    if(estado.modo!=='gestion'||!await permitirArticulosGestion())return;
     const c=await config(),entorno=entornoArticulos(c),anterior=await obtener('spArticulos','lista');let marca,generado,articulos;
     if(c.demo){
       marca='demo-1.8.51';generado='2026-12-29T12:00:00';
@@ -129,7 +131,7 @@ async function descargarArticulos(){
       try{const r=await fetch(url.href,{cache:'no-store',signal:controlador.signal,credentials:'omit'});if(!r.ok)throw new Error('Descarga de artículos ('+r.status+').');const datos=JSON.parse((await r.text()).replace(/^\uFEFF/,''));articulos=leerArticulos(datos);generado=typeof datos.generado==='string'?datos.generado:'';}finally{clearTimeout(tiempo);}
       if(!articulos)throw new Error('El archivo de artículos no contiene una lista válida.');
     }
-    if(await config()!==c||estado.modo!=='gestion')return;
+    if(await config()!==c||estado.modo!=='gestion'||!await permitirArticulosGestion())return;
     await guardar('spArticulos',{id:'lista',entorno,marca,generado,actualizado:new Date().toISOString(),articulos});ultimoErrorArticulos='';
   }catch(e){ultimoErrorArticulos=e?.message||'No se pudieron actualizar los artículos.';}
 }
@@ -227,7 +229,7 @@ async function sincronizarDatos({avisar=true}={}){const inicio=new Date().toISOS
   await reemplazarTablas({spClientes:datos.Clientes.filter(c=>![false,0,'No','false'].includes(c.Activo)),spBonos:unirBonosCompartidos(datos.Bonos,datos.Ajustes),spAlbaranes:datos.Albaranes,spServicios:datos.Servicios.filter(s=>s.Estado==='Activo'),spMeta:[{id:1,ultimaSincronizacion:new Date().toISOString(),columnas,precioHora:precio,desplazamientoTecnico:leerPrecioTecnico(datos.Ajustes,'DesplazamientoTecnico',20),reglasCobro:leerReglasCobro(datos.Ajustes),aperturaAnio:leerAperturaAnio(datos.Ajustes),tecnicosApp:leerTecnicosApp(datos.Ajustes),tiposServicio}]});
   if(lecturasCompletas)await apartarEliminados(datos.Albaranes,{entorno:c.demo?'demo':c.siteId,inicio,confirmar:id=>graph(lista(c,'Albaranes')+'/items/'+enc(id))});
   await aplicarTarifasGestion(leerTarifasApp(datos.Ajustes));
-  void actualizarArticulos();
+  if(await permitirArticulosGestion())void actualizarArticulos();
   window.dispatchEvent(new Event('gestion-actualizada'));if(avisar)aviso('Datos de Gestión TQM actualizados.');
 }
 // Solo un 404 confirmado permite apartar un documento local.
@@ -243,7 +245,7 @@ export async function apartarEliminados(remotos,{entorno,inicio,confirmar}={}){
   }catch{}
 }
 // forzar: lo pide el técnico con el botón Sincronizar; trae siempre los datos de Gestión (serie, clientes…) y muestra el error en vez de solo avisar.
-export async function mantenimiento({forzar=false,antiguedad=1800000,silencioso=false}={}){if(estado.modo!=='gestion')return;if(!cuenta()){if(forzar)throw new Error('Entra con tu cuenta de Microsoft para sincronizar con Gestión TQM.');return;}if(forzar&&!navigator.onLine)throw new Error('Sin conexión. Tus albaranes se subirán cuando vuelva la cobertura.');try{const m=await obtener('spMeta',1);if(navigator.onLine&&(forzar||!m||Date.now()-Date.parse(m.ultimaSincronizacion)>antiguedad))await sincronizar({avisar:!silencioso&&forzar});await procesarClientes();await procesarCola();}catch(e){if(forzar)throw e;if(!silencioso&&!e.sesion)aviso(e.message,true);}}
+export async function mantenimiento({forzar=false,antiguedad=1800000,silencioso=false}={}){if(estado.modo!=='gestion')return;if(!cuenta()){if(forzar)throw new Error('Entra con tu cuenta de Microsoft para sincronizar con Gestión TQM.');return;}if(forzar&&!navigator.onLine)throw new Error('Sin conexión. Tus albaranes se subirán cuando vuelva la cobertura.');try{await permitirArticulosGestion();const m=await obtener('spMeta',1);if(navigator.onLine&&(forzar||!m||Date.now()-Date.parse(m.ultimaSincronizacion)>antiguedad))await sincronizar({avisar:!silencioso&&forzar});await procesarClientes();await procesarCola();}catch(e){if(forzar)throw e;if(!silencioso&&!e.sesion)aviso(e.message,true);}}
 
 export async function encolar(id){const c=await config(),a=await obtener('albaranes',id);if(!c.subirAGestion||a?.eliminadoGestion||!a?.spClienteId||a.estado!=='firmado')return;await guardar('colaSubida',{id:a.id,version:a.modificado,entorno:c.demo?'demo':c.siteId,intentos:0});await guardar('albaranes',{...a,estadoSubida:'Pendiente de subir',errorSubida:''},{conservarModificado:true});}
 export function camposSubida(a,c,columnas){
